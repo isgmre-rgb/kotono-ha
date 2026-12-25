@@ -6,5 +6,5 @@ javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath $J -d $O/cls $(
 dalvik-exchange --dex --min-sdk-version=23 --output=$O/classes.dex $O/cls
 (cd $O && aapt add -k a.apk classes.dex >/dev/null); zipalign -f -p 4 $O/a.apk $O/b.apk
 [ -f android/kotonoha.jks ] || keytool -genkeypair -keystore android/kotonoha.jks -storepass:file android/keystore.pass -alias game -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Kotonoha Island" 2>/dev/null
-apksigner sign --ks android/kotonoha.jks --ks-pass file:android/keystore.pass --min-sdk-version 23 --out release/KotonohaIsland-4.1.apk $O/b.apk
-apksigner verify --verbose --min-sdk-version 23 release/KotonohaIsland-4.1.apk | head -5; zipalign -c 4 release/KotonohaIsland-4.1.apk && echo aligned; aapt dump badging release/KotonohaIsland-4.1.apk | grep -E "package|sdk|targetSdk|launchable|application-label:"; ls -la release/KotonohaIsland-4.1.apk
+apksigner sign --ks android/kotonoha.jks --ks-pass file:android/keystore.pass --min-sdk-version 23 --out release/KotonohaIsland-4.2.apk $O/b.apk
+apksigner verify --verbose --min-sdk-version 23 release/KotonohaIsland-4.2.apk | head -5; zipalign -c 4 release/KotonohaIsland-4.2.apk && echo aligned; aapt dump badging release/KotonohaIsland-4.2.apk | grep -E "package|sdk|targetSdk|launchable|application-label:"; ls -la release/KotonohaIsland-4.2.apk

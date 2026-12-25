@@ -1,6 +1,6 @@
 ﻿# Windows 用 APK ビルド (apk.sh と同じ手順)。Android Studio と SDK build-tools が必要です。
 # 使い方: npm install のあと  powershell -ExecutionPolicy Bypass -File apk.ps1
-param([string]$Version = '4.1', [string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk", [string]$Jdk = 'C:\Program Files\Android\Android Studio\jbr')
+param([string]$Version = '4.2', [string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk", [string]$Jdk = 'C:\Program Files\Android\Android Studio\jbr')
 $ErrorActionPreference = 'Stop'; Set-Location $PSScriptRoot
 function Test-Step($name) { if ($LASTEXITCODE -ne 0) { throw "$name failed ($LASTEXITCODE)" } }
 $bt = (Get-ChildItem "$Sdk\build-tools" -Directory | Sort-Object { [version]($_.Name -replace '-.*') } | Select-Object -Last 1).FullName
