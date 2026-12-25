@@ -1,0 +1,7 @@
+import { build } from 'esbuild'; import fs from 'fs';
+const out = process.argv[2] || 'www'; fs.mkdirSync(out + '/f', { recursive: true });
+await build({ entryPoints: ['src/game.js'], bundle: true, minify: true, outfile: out + '/game.js', target: 'chrome80', logLevel: 'warning', format: 'iife' });
+fs.copyFileSync('src/main_map.js', out + '/main_map.js'); fs.copyFileSync('src/index.html', out + '/index.html');
+const D = 'node_modules/@fontsource/m-plus-rounded-1c', used = new Set([...['words', 'data2', 'data3', 'data', 'ui', 'game', 'world'].map(f => fs.readFileSync(`src/${f}.js`, 'utf8')).join(''), ...fs.readFileSync('src/index.html', 'utf8'), ...'あいうえおアイウエオ0123456789']); let css = '', n = 0;
+for (const w of [700, 800]) for (const m of fs.readFileSync(`${D}/${w}.css`, 'utf8').matchAll(/@font-face\s*{[^}]+}/g)) { const u = m[0].match(/files\/([^)'"]+\.woff2)/)?.[1], r = m[0].match(/unicode-range:\s*([^;]+);/)?.[1]; if (!u || !r) continue; const hit = r.split(',').some(x => { const [a, b] = x.trim().slice(2).split('-').map(v => parseInt(v, 16)); for (const c of used) { const k = c.codePointAt(0); if (k >= a && k <= (b ?? a)) return true; } }); if (!hit || /cyrillic|greek|vietnam|hebrew/.test(u)) continue; fs.copyFileSync(`${D}/files/${u}`, `${out}/f/${u}`); css += `@font-face{font-family:MPR;font-weight:${w};src:url(f/${u}) format("woff2");unicode-range:${r}}\n`; n++; }
+fs.writeFileSync(out + '/style.css', css + fs.readFileSync('src/style.css', 'utf8')); console.log('fonts', n);

@@ -1,0 +1,1 @@
+import { groundMain } from './mainland.js'; const c = groundMain(2048); window.URLX = c.toDataURL('image/webp', .86); window.URLC = groundMain(2048, 0, 82, 118).toDataURL('image/webp', .84); window.PRE = c.toDataURL('image/jpeg', .8);

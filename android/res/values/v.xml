@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><string name="app">ことのは島のくらし</string><color name="ic_bg">#8fd6c4</color><color name="bg">#1d8a80</color>
+<style name="Game" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/bg</item><item name="android:windowFullscreen">true</item><item name="android:statusBarColor">@color/bg</item><item name="android:navigationBarColor">@color/bg</item></style></resources>

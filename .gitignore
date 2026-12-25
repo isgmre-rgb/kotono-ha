@@ -1,0 +1,10 @@
+node_modules/
+tmp/
+www/
+android/assets/
+
+# 署名鍵は公開しない（別の場所に必ずバックアップすること）
+*.jks
+*.keystore
+android/keystore.pass
+*.idsig
