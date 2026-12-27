@@ -5,7 +5,7 @@
 ## 構成
 
 - `src/` ゲーム本体
-  - `people.js` / `face.js` 人物、`chars.js` もや・帽子・道具、`world.js` 島、`mainland.js` 大陸、`arch.js` 建物、`geo.js` 形状の共通部品
+  - `people.js` / `face.js` 人物、`chars.js` もや・帽子・道具、`world.js` 島、`mainland.js` 大陸、`arch.js` 建物、`geo.js` 形状の共通部品、`dex.js` 図鑑
 - `android/` Android アプリの外側
 - `release/` ビルド済み APK
 
@@ -19,6 +19,11 @@ node build.mjs www      # ブラウザ用。www/index.html を開く
 APK は Windows なら `apk.ps1`、Linux なら `apk.sh` で作ります。署名鍵 `android/kotonoha.jks` はリポジトリに含めていません。インストール済みのアプリを上書き更新するには、同じ鍵を `android/` に置き、そのパスワードを1行で書いた `android/keystore.pass` を作ってください（どちらもリポジトリには入りません）。
 
 ## 変更履歴
+
+### 4.3
+
+- アイテム図鑑: 全71種。手に入れると登録され、英語名と発音、入手方法、使い道、売値がわかる。未発見のものは入手のヒントだけ表示
+- レシピ図鑑: 料理、工作品、装備の全51種。材料の持っている数と必要な数、作る場所がわかり、今作れるものだけの表示もできる
 
 ### 4.2
 
