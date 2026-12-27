@@ -1,6 +1,6 @@
 // item book and recipe book (menu tab). Where things come from and what they are for is put together from the game tables.
 import { ITEMS, RECIPES, UPG, TOOLS } from './data.js'; import { CRAFT, MK, SIDE } from './data2.js'; import { GEAR, SLOT, HAZ, CHESTS, DROP2 } from './data3.js';
-import { el, ic, btn } from './ui.js'; import { MONS } from './monsters.js'; import SHEET from './monsters/sheet.webp'; import { PLACES2 } from './data2.js'; import { EL } from './data3.js'; import { regions } from './world.js'; import { audio, tts } from './audio.js';
+import { el, ic, btn } from './ui.js'; import { MONS } from './monsters.js'; import SHEET from './monsters/sheet.webp'; import { PLACES2 } from './data2.js'; import { FIELD4 } from './data4.js'; import { EL } from './data3.js'; import { regions } from './world.js'; import { audio, tts } from './audio.js';
 // things gathered in the field. Each one is checked against the real drops of trees, rocks, fishing spots and plants.
 export const FIELD = {
   timber: '木を切る（島と大陸）', oak: '「大きな木」を切る（島の森や北側、月影の森）', apple: '木を切る（ときどき）', herb: '木を切る、魚を釣る（ときどき）', pine: '松の木を切る（語りの遺跡の近く、白嶺の山荘、月影の森）', coconut: 'ヤシの木を切る（夕焼け渓谷、白砂の浜）',
@@ -8,6 +8,7 @@ export const FIELD = {
   trout: '釣る（しずく湖、船着き場、鏡の湖）', salmon: '大きな魚影を釣る（しずく湖、船着き場、鏡の湖）', sardine: '釣る（カモメ港の海）', tuna: '大きな魚影を釣る（カモメ港の海）', seaweed: '白砂の浜で集める、カモメ港で釣る（ときどき）', shell: '白砂の浜で集める',
   wheat: 'こがね農場の畑で集める', corn: 'こがね農場の畑で集める', grape: 'こがね農場のぶどう棚で集める', wool: 'こがね農場の羊から集める', milk: 'こがね農場の牛から集める', honey: '花の丘の巣箱から集める', berry: '野いちごの茂みで集める（花の丘、こがね農場の東）', lavender: '花の丘で集める', mushroom: '月影の森で集める、月影の森の木を切る（ときどき）', moonflower: '月影の森で集める', cactus: '夕焼け渓谷のサボテンから集める',
 };
+Object.assign(FIELD, FIELD4, { sardine: '釣る（カモメ港の海、ほらがい入り江）', tuna: '大きな魚影を釣る（カモメ港の海、ほらがい入り江、さんごの浅瀬）', coconut: 'ヤシの木を切る（夕焼け渓谷、白砂の浜、ヒビキ島）' });
 export const MARKET = ['sand', 'ore', 'wool', 'milk', 'herb', 'pine', 'clay', 'feather']; // sold by Rocco at four times the price
 const COOK = () => new Map(RECIPES), MADE = () => new Map(CRAFT), FORGED = Object.entries(GEAR).filter(([, G]) => G.r), BOSSES = new Set([...Object.keys(DROP2), 'silence', 'boss']);
 export const kindOf = k => COOK().has(k) || k === 'tea' ? 'food' : MADE().has(k) ? 'made' : k.startsWith('core_') ? 'rare' : 'mat';
@@ -47,7 +48,7 @@ export function dexTab(b, re, { S, icon, gearIcon, gst, has, own }) {
   function showRec(k) {
     const [t, c] = recipeOf(k), G = GEAR[k]; D.innerHTML = ''; D.scrollTop = 0; head(k, true, { cook: '料理', made: '工作品', gear: SLOT[G?.k] }[t]); D.append(el('p', 'de', G ? gst(k) : ITEMS[k][4] ? `HP が ${ITEMS[k][4] * 10} 回復　売値 ${ITEMS[k][2]}` : `売値 ${ITEMS[k][2]}`));
     const w = el('div', 'dr'); for (const [m, n] of Object.entries(c)) { const h = m === 'coin' ? S.coins : S.items[m] || 0, q = `<em class="${h >= n ? '' : 'ng'}">${h} / ${n}</em>`; w.append(m === 'coin' ? el('div', 'dc', `${ic('coin', '#ffce4a')}<span>コイン</span>${q}`) : btn(`${icon(m)}<span>${ITEMS[m][0]}</span>${q}`, 'dc', () => toItem(m))); } sec('材料（持っている数 / 必要な数）', w);
-    sec('作る場所', el('p', 'dn', { cook: '大なべ（ことのは町の広場、港都メリディア、ミモザ村、白嶺の山荘）。単語を2つ、つづると完成。', made: '作業台（ことのは町のガント、港都メリディア、ミモザ村、夕焼け渓谷）。例文の空所を2つうめると完成。', gear: G?.reg ? 'ことのは町のガント、港都の鍛冶師ブリン、大陸の作業台。' : '港都の鍛冶師ブリン、大陸の作業台。' }[t]));
+    sec('作る場所', el('p', 'dn', { cook: '大なべ（ことのは町の広場、港都メリディア、ミモザ村、白嶺の山荘、ヒビキ島）。単語を2つ、つづると完成。', made: '作業台（ことのは町のガント、港都メリディア、ミモザ村、夕焼け渓谷、ヒビキ島）。例文の空所を2つうめると完成。', gear: G?.isle ? 'ヒビキ島の鍛冶師テツ、港都の鍛冶師ブリン、大陸とヒビキ島の作業台。' : G?.reg ? 'ことのは町のガント、港都の鍛冶師ブリン、大陸の作業台。' : '港都の鍛冶師ブリン、大陸の作業台。' }[t]));
     D.append(el('p', 'de ' + (made(k) ? 'ok' : ''), made(k) ? (G ? '作った装備' : `これまでに ${S.dex.r[k]} 個作った`) : ready(k, c) ? '材料がそろっています！' : 'まだ作っていません'));
   }
   const show = (k, via) => { if (isI) { V.item = k; V.via = !!via; showItem(k, via); } else { V.rec = k; showRec(k); } for (const q in cards) cards[q].classList.toggle('on', q === k); };

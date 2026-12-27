@@ -76,7 +76,7 @@ export function rockGeo(seed, crystal, col = '#a9a1a6') { // boulder with broad 
 }
 export function glowTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); }
 
-export const waterMat = size => waterReal(size, terrainH);
+export const waterMat = (size, ...o) => waterReal(size, terrainH, ...o);
 export function buildWorld(root, q) {
   const scene = new T.Group(); root.add(scene);
   const W = { big: [], small: [], lamps: {}, trees: [], rocks: [], spots: [], glows: [] }, R = rng(77);

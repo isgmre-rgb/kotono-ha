@@ -83,7 +83,7 @@ ${SKYG}void main(){vec3 d=normalize(v);vec3 c=skyBase(d);float s=dot(d,skS);vec4
 }
 let pm, es, rt; export function envLight(rd, scene) { if (!pm) { pm = new T.PMREMGenerator(rd); es = new T.Scene(); const d = skyDome(10); d.material.uniforms.env.value = 1; es.add(d); } const tm = rd.toneMapping; rd.toneMapping = T.NoToneMapping; const n = pm.fromScene(es, 0, .1, 40, { size: 64 }); rd.toneMapping = tm; rt?.dispose(); rt = n; scene.environment = n.texture; }
 // ---------------------------------------------------------------- water
-export function waterReal(size, hgt) {
+export function waterReal(size, hgt, shallow = '.115,.30,.27', dense = '.34') { // shallow, dense: 浅いところの水の色と濃さ
   const hn = size > 200 ? 512 : 256, hd = new Uint8Array(hn * hn); for (let j = 0; j < hn; j++) for (let i = 0; i < hn; i++) hd[j * hn + i] = Math.max(0, Math.min(255, (hgt(((i + .5) / hn - .5) * size, ((j + .5) / hn - .5) * size) + 3) / 4 * 255));
   const ht = new T.DataTexture(hd, hn, hn, T.RedFormat); ht.magFilter = ht.minFilter = T.LinearFilter; ht.unpackAlignment = 1; ht.needsUpdate = true;
   return new T.ShaderMaterial({ transparent: true, fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...SKY, ...TX, uT: time, hm: { value: ht }, day: { value: new C('#fff') } },
@@ -96,10 +96,10 @@ vec3 V=cameraPosition-vW;float ds=length(V);V/=ds;vec2 p=vW.xz;
 vec2 a=texture(tN,vec3(p*.045+uT*vec2(.010,.006),8.)).xy+texture(tN,vec3(p.yx*.11-uT*vec2(.012,.017),8.)).xy-1.;vec3 r3=texture(tN,vec3(p*.37+uT*vec2(-.03,.024),8.)).xyz;vec2 b=r3.xy-.5;
 float cl=smoothstep(.1,1.4,d);vec2 g=(a*.34+b*.30*exp(-ds*.02))*mix(.45,1.,cl);vec3 N=normalize(vec3(g.x,1.,g.y)*vec3(1.,1.+ds*.004,1.));
 float nv=max(dot(N,V),.0);float F=.02+.98*pow(1.-nv,5.);F=min(F,.86);vec3 R=reflect(-V,N);R.y=abs(R.y)+.012;R=normalize(R);vec3 rf=skyBase(R);vec4 k=cloudAt(R,2.5);rf=mix(rf,k.rgb,k.a*.75);
-vec3 lit=skD*.75+skC*.55*max(skS.y,.1);vec3 body=mix(vec3(.115,.30,.27),vec3(.010,.060,.098),smoothstep(-.1,2.2,d))*lit;vec3 c=mix(body,rf,F);
+vec3 lit=skD*.75+skC*.55*max(skS.y,.1);vec3 body=mix(vec3(${shallow}),vec3(.010,.060,.098),smoothstep(-.1,2.2,d))*lit;vec3 c=mix(body,rf,F);
 float sp=max(dot(R,skS),0.);c+=skC*(pow(sp,900.)*26.+pow(sp,130.)*1.3)*(1.-skT*.8);
 float fl=d+sin(uT*.9+a.x*9.)*.07;float fo=smoothstep(.30,.02,fl)*smoothstep(.36,.62,r3.z+fl*-.35+.12)+smoothstep(.055,.0,abs(d-.52-sin(uT*.55+a.y*7.)*.16))*smoothstep(.45,.62,r3.z)*.6;c=mix(c,vec3(.86)*lit,clamp(fo,0.,.85));
-gl_FragColor=vec4(c,clamp(mix(.34,.97,smoothstep(0.,1.5,d))+F*.4+fo*.4,0.,1.));
+gl_FragColor=vec4(c,clamp(mix(${dense},.97,smoothstep(0.,1.5,d))+F*.4+fo*.4,0.,1.));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });

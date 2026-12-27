@@ -135,8 +135,9 @@ coral|波のとしょかん|find beach 3~message bottle~手紙のびん|The wave
 finn|幻の一匹|bring trout 3;quiz listen 3|Fish hear bad pronunciation and swim away. Listen first.|魚は発音が悪いと逃げてしまう。まずは聴くことじゃ。|Patience, ears, and a good sandwich. That's all you need.|忍耐と、耳と、うまいサンドイッチ。必要なのはそれだけじゃ。|150
 finn|湖のほとりの昼食|bring sandwich 1|An old man, a quiet lake, and no lunch. What a tragedy.|老人と、静かな湖と、昼飯なし。なんという悲劇じゃ。|Now it's a comedy. Thank you, young one.|これで喜劇になった。ありがとうよ、若いの。|160
 `;
-export const SIDE = SQ.trim().split('\n').map((l, id) => { const [npc, title, st, en, ja, en2, ja2, rw] = l.split('|'); const r = rw.split(' ');
+export const parseSide = (src, id0 = 0) => src.trim().split('\n').map((l, n) => { const id = id0 + n; const [npc, title, st, en, ja, en2, ja2, rw] = l.split('|'); const r = rw.split(' ');
   return { id, npc, title, coin: +r[0], items: Object.fromEntries(r.slice(1).map(x => { const m = x.match(/([a-z]+)(\d+)/); return [m[1], +m[2]]; })), start: { en, ja }, end: { en: en2, ja: ja2 }, steps: st.split(';').map(s => { const f = s.split('~'), [k, a, b] = f[0].split(' '); if (k === 'reply') return { k, q: f[0].slice(6), qja: f[1], o: f.slice(2) }; if (k === 'to') return { k, npc: a, en: f[1], ja: f[2] }; if (k === 'chant') return { k, n: +a }; if (k === 'find') return { k, at: a, n: +b, en: f[1], ja: f[2] }; if (k === 'visit') return { k, at: a }; return { k, a, n: +b }; }) }; });
+export const SIDE = parseSide(SQ);
 // ---------- main story, chapters 2 to 6
 const l = (en, ja, ex) => ({ en, ja, ex });
 export const MAIN2 = [

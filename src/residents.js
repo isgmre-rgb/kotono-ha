@@ -221,9 +221,36 @@ Sierra|シエラ|f|rock climber|岩登り名人|Trust your rope, and then trust 
 Dusty|ダスティ|m|caravan driver|隊商の御者|Water is worth more than gold out here.|ここでは、水は金より価値があるんだ。|b:vest t:bandana e:beard
 Amina|アミナ|f|carpet seller|じゅうたん売り|It took my mother one year to weave this carpet.|母は1年かけて、このじゅうたんを織ったの。|b:robe t:bandana`,
 };
+// ヒビキ島の住人（第7章から）。番号を変えないよう、いちばん後ろに足す
+const ISLE = {
+  cove: `
+Keoni|ケオニ|m|fisher|漁師|The fish here are shy. They never answer me either.|ここの魚は恥ずかしがり屋でね。魚まで返事をしないんだ。|b:tee t:bandana
+Lani|ラニ|f|shell collector|貝がら集めの人|Hold a shell to your ear. It is the only thing here that listens.|貝を耳に当ててみて。ここで話を聞いてくれるのは、貝だけなの。|b:tee t:flower
+Bako|バコ|M|net mender|網の修理屋|Every hole in a net has a story, but the fish tell it better.|網の穴には、ひとつずつ物語がある。まあ、魚のほうが話はうまいがな。|b:vest t:straw
+Tala|タラ|f|juice seller|ジュース売り|One mango juice, or two? Always say two.|マンゴージュースは1杯？ 2杯？ 答えはいつも2杯よ。|b:tee t:sun
+Pono|ポノ|b|boat racer|小舟の選手|I am the second fastest on this island! There are two of us.|ぼく、この島で2番目に速いんだ！ 全部で2人だけど。|b:tee
+Olu|オル|F|storyteller|語り部のおばあさん|I tell long stories. Somebody has to fill the silence.|わたしの話は長いよ。だれかが静けさを埋めなくちゃね。|b:robe`,
+  jungle: `
+Tiko|ティコ|m|drum maker|太鼓職人|A good drum asks a question, and your feet answer.|いい太鼓が問いかけると、足が勝手に返事をするんだ。|b:vest t:leaf
+Suri|スーリ|f|bird watcher|鳥の観察者|That bird says the same thing every morning. I think it is my name.|あの鳥、毎朝同じことを言うの。わたしの名前だと思うな。|b:vest x:satchel
+Bram|ブラム|m|bamboo cutter|竹取り|Bamboo grows while you sleep. I have never caught it.|竹は寝ている間に伸びるんだ。現場を見たことは一度もないけどね。|b:overall
+Juno|ジュノ|g|tree climber|木登り名人|I can see my house from up there! It is right under the tree.|上からだと、うちが見えるの！ 木の真下にあるんだけどね。|b:tee`,
+  reef: `
+Marlo|マーロ|m|pearl diver|真珠とり|The best pearls hide in the ugliest shells. People are like that too.|最高の真珠は、いちばん不格好な貝の中にある。人も同じさ。|b:tee
+Coralie|コラリー|f|reef guide|浅瀬の案内人|Please walk slowly. The coral has lived here longer than we have.|ゆっくり歩いてね。さんごは、わたしたちより長くここに住んでるの。|b:tee t:sun
+Dip|ディップ|b|crab friend|カニの友だち|My crab only walks sideways. We take a long time to get home.|ぼくのカニ、横にしか歩かないんだ。だから帰るのに時間がかかる。|b:tee`,
+  spring: `
+Yuzu|ユズ|f|inn owner|宿のおかみ|Leave your shoes at the door, and your worries too.|くつは入り口で脱いでね。心配ごとも、そこに置いていって。|b:yukata h:buns
+Hoshi|ホシ|M|bath expert|風呂の達人|I came for one night. That was eleven years ago.|一晩だけ泊まるつもりだった。あれは11年前のことじゃ。|b:yukata
+Momo|モモ|g|towel helper|タオル係|I fold one hundred towels a day! Well, almost ten.|1日に100枚もタオルをたたむの！ えっと、だいたい10枚。|b:yukata
+Ren|レン|m|cook|料理人|The mountain boils my eggs for free. I only bring the salt.|山がただでたまごをゆでてくれる。おれが用意するのは塩だけさ。|b:tunic t:chef`,
+  hill: `
+Vega|ベガ|f|star map painter|星図の絵描き|I need more blue paint. The sky keeps getting bigger.|青い絵の具が足りないの。空がどんどん広がっていくんだもの。|b:coat t:beret
+Orin|オリン|M|clock keeper|時計番|Stars are never late. It is my clock that hurries.|星は遅れたりせん。急いでおるのは、わしの時計のほうじゃ。|b:robe g`,
+};
 export const HELLO = { child: [['Hi, {n}!', '{n}、やっほー！'], ['Hey! Do you want to play?', 'ねえ！ 遊ばない？'], ['You came back!', 'また来てくれた！']], adult: [['Hello, {n}. How are you today?', 'こんにちは、{n}。調子はどう？'], ['Nice to see you, {n}.', '会えてうれしいよ、{n}。'], ['Good to see you again.', 'また会えたね。'], ['What a lovely day!', 'いい日だね！']], elder: [['Well, well. Hello there, {n}.', 'おやおや。こんにちは、{n}。'], ['Take your time, {n}.', 'ゆっくりしていきなさい、{n}。']] };
 export const RESIDENTS = [];
-for (const [region, set] of [['island', ISLAND], ['main', MAIN]]) for (const place in set) for (const l of set[place].trim().split('\n')) {
+for (const [region, set] of [['island', ISLAND], ['main', MAIN], ['isle', ISLE]]) for (const place in set) for (const l of set[place].trim().split('\n')) {
   const [en, ja, age, job, jobJa, line, lineJa, hint = ''] = l.split('|'), o = { acc: [] };
   for (const t of hint.split(' ')) { if (t === 'g') o.glasses = 1; else { const [k, v] = t.split(':'); if (k === 'b') o.body = v; if (k === 't') o.hat = v; if (k === 'h') o.hair = v; if (k === 'e') o.beard = v; if (k === 'x') o.acc.push(v); } }
   RESIDENTS.push({ id: 'z' + RESIDENTS.length, region, place, en, ja, age, job, jobJa, line, lineJa, o });
