@@ -9,13 +9,13 @@ export const FIELD = {
   wheat: 'こがね農場の畑で集める', corn: 'こがね農場の畑で集める', grape: 'こがね農場のぶどう棚で集める', wool: 'こがね農場の羊から集める', milk: 'こがね農場の牛から集める', honey: '花の丘の巣箱から集める', berry: '野いちごの茂みで集める（花の丘、こがね農場の東）', lavender: '花の丘で集める', mushroom: '月影の森で集める、月影の森の木を切る（ときどき）', moonflower: '月影の森で集める', cactus: '夕焼け渓谷のサボテンから集める',
 };
 Object.assign(FIELD, FIELD4, { sardine: '釣る（カモメ港の海、ほらがい入り江）', tuna: '大きな魚影を釣る（カモメ港の海、ほらがい入り江、さんごの浅瀬）', coconut: 'ヤシの木を切る（夕焼け渓谷、白砂の浜、ヒビキ島）' });
-export const MARKET = ['sand', 'ore', 'wool', 'milk', 'herb', 'pine', 'clay', 'feather']; // sold by Rocco at four times the price
+import { soldBy } from './shops.js';
 const COOK = () => new Map(RECIPES), MADE = () => new Map(CRAFT), FORGED = Object.entries(GEAR).filter(([, G]) => G.r), BOSSES = new Set([...Object.keys(DROP2), 'silence', 'boss']);
 export const kindOf = k => COOK().has(k) || k === 'tea' ? 'food' : MADE().has(k) ? 'made' : k.startsWith('core_') ? 'rare' : 'mat';
 export function sources(k) {
   const L = []; if (FIELD[k]) L.push(FIELD[k]); if (COOK().has(k)) L.push('大なべで料理する'); if (MADE().has(k)) L.push('作業台で作る');
   const foes = Object.entries(MK).filter(([, m]) => m[5].some(d => d[0] === k)), common = foes.filter(([id]) => !BOSSES.has(id)); if (common.length) L.push(`${common.length > 3 ? common.slice(0, 3).map(m => m[1][0]).join('、') + 'など' : common.map(m => m[1][0]).join('、')}を倒す`); else for (const [, m] of foes) L.push(`強敵「${m[0]}」を倒す`);
-  for (const id in DROP2) if (DROP2[id] === k) L.push(`強敵「${MK[id][0]}」を倒す`); if (k === 'tea') L.push('ルルの道具屋で買う（20コイン）'); if (MARKET.includes(k)) L.push(`港都の八百屋ロッコから買う（${ITEMS[k][2] * 4}コイン）`);
+  for (const id in DROP2) if (DROP2[id] === k) L.push(`強敵「${MK[id][0]}」を倒す`); L.push(...soldBy(k));
   if (CHESTS.some(c => c[2][k])) L.push('鍵つきの宝箱'); if (SIDE.some(q => q.items[k])) L.push('依頼のお礼'); return L;
 }
 export const uses = k => [...RECIPES, ...CRAFT].filter(r => r[1][k]).map(r => r[0]).concat(FORGED.filter(([, G]) => G.r[k]).map(g => g[0]));
