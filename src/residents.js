@@ -229,24 +229,97 @@ Lani|ラニ|f|shell collector|貝がら集めの人|Hold a shell to your ear. It
 Bako|バコ|M|net mender|網の修理屋|Every hole in a net has a story, but the fish tell it better.|網の穴には、ひとつずつ物語がある。まあ、魚のほうが話はうまいがな。|b:vest t:straw
 Tala|タラ|f|juice seller|ジュース売り|One mango juice, or two? Always say two.|マンゴージュースは1杯？ 2杯？ 答えはいつも2杯よ。|b:tee t:sun
 Pono|ポノ|b|boat racer|小舟の選手|I am the second fastest on this island! There are two of us.|ぼく、この島で2番目に速いんだ！ 全部で2人だけど。|b:tee
-Olu|オル|F|storyteller|語り部のおばあさん|I tell long stories. Somebody has to fill the silence.|わたしの話は長いよ。だれかが静けさを埋めなくちゃね。|b:robe`,
+Olu|オル|F|storyteller|語り部のおばあさん|I tell long stories. Somebody has to fill the silence.|わたしの話は長いよ。だれかが静けさを埋めなくちゃね。|b:robe
+Mano|マノ|m|ferry rower|渡し舟のこぎ手|I row to the other side every day. The other side is also this island.|毎日、向こう岸までこぐんだ。向こう岸も、この島だけどね。|b:tee t:straw
+Leila|レイラ|f|rope braider|縄を編む人|One thread breaks. Three threads hold a ship.|糸は1本だと切れる。3本なら、船だってつなげるの。|b:dress h:braids
+Uma|ウマ|F|soup cook|スープ作りのおばあさん|You look hungry. No? Well, eat anyway.|おなかがすいた顔をしてるね。違う？ まあ、食べておいき。|b:dress x:apron
+Beni|ベニ|g|bottle finder|びん拾いの子|I found an empty bottle! I put my hello inside.|からっぽのびんを拾ったの！ 「こんにちは」を入れておいたよ。|b:child t:flower`,
   jungle: `
 Tiko|ティコ|m|drum maker|太鼓職人|A good drum asks a question, and your feet answer.|いい太鼓が問いかけると、足が勝手に返事をするんだ。|b:vest t:leaf
 Suri|スーリ|f|bird watcher|鳥の観察者|That bird says the same thing every morning. I think it is my name.|あの鳥、毎朝同じことを言うの。わたしの名前だと思うな。|b:vest x:satchel
 Bram|ブラム|m|bamboo cutter|竹取り|Bamboo grows while you sleep. I have never caught it.|竹は寝ている間に伸びるんだ。現場を見たことは一度もないけどね。|b:overall
-Juno|ジュノ|g|tree climber|木登り名人|I can see my house from up there! It is right under the tree.|上からだと、うちが見えるの！ 木の真下にあるんだけどね。|b:tee`,
+Juno|ジュノ|g|tree climber|木登り名人|I can see my house from up there! It is right under the tree.|上からだと、うちが見えるの！ 木の真下にあるんだけどね。|b:tee
+Fig|フィグ|M|herb doctor|薬草の医者|This leaf is good for a cold. That one is good for a joke.|この葉はかぜに効く。あっちの葉は、冗談に効く。|b:robe e:longbeard
+Mosi|モシ|m|trail guide|森の案内人|If you get lost, stay calm. I get lost every day.|迷っても、あわてないこと。おれなんか毎日迷ってる。|b:vest x:pack
+Lulua|ルルア|f|flower dyer|花染め職人|Red comes from the root, and blue comes from patience.|赤は根から、青はがまんから生まれるの。|b:dress x:apron
+Taro|タロ|b|bug collector|虫あつめの子|This beetle has six legs. I counted them twice!|このカブトムシ、足が6本もある！ 2回数えたもん！|b:tee x:satchel`,
   reef: `
 Marlo|マーロ|m|pearl diver|真珠とり|The best pearls hide in the ugliest shells. People are like that too.|最高の真珠は、いちばん不格好な貝の中にある。人も同じさ。|b:tee
 Coralie|コラリー|f|reef guide|浅瀬の案内人|Please walk slowly. The coral has lived here longer than we have.|ゆっくり歩いてね。さんごは、わたしたちより長くここに住んでるの。|b:tee t:sun
-Dip|ディップ|b|crab friend|カニの友だち|My crab only walks sideways. We take a long time to get home.|ぼくのカニ、横にしか歩かないんだ。だから帰るのに時間がかかる。|b:tee`,
+Dip|ディップ|b|crab friend|カニの友だち|My crab only walks sideways. We take a long time to get home.|ぼくのカニ、横にしか歩かないんだ。だから帰るのに時間がかかる。|b:tee
+Isolde|イゾルデ|F|sea poet|海の詩人|The wave says "hush," and the sand says "yes."|波が「しいっ」と言うと、砂が「はい」と言うのよ。|b:dress x:shawl
+Ondo|オンド|m|salt maker|塩づくり|I turn the sea into dinner. Slowly.|海を晩ごはんに変えるのが仕事さ。ゆっくりとね。|b:tee t:bandana
+Fifi|フィフィ|g|splash expert|水しぶき名人|Stand there. No, a little closer. Perfect!|そこに立って。もうちょっと近く。うん、完ぺき！|b:child`,
   spring: `
 Yuzu|ユズ|f|inn owner|宿のおかみ|Leave your shoes at the door, and your worries too.|くつは入り口で脱いでね。心配ごとも、そこに置いていって。|b:yukata h:buns
 Hoshi|ホシ|M|bath expert|風呂の達人|I came for one night. That was eleven years ago.|一晩だけ泊まるつもりだった。あれは11年前のことじゃ。|b:yukata
 Momo|モモ|g|towel helper|タオル係|I fold one hundred towels a day! Well, almost ten.|1日に100枚もタオルをたたむの！ えっと、だいたい10枚。|b:yukata
-Ren|レン|m|cook|料理人|The mountain boils my eggs for free. I only bring the salt.|山がただでたまごをゆでてくれる。おれが用意するのは塩だけさ。|b:tunic t:chef`,
+Ren|レン|m|cook|料理人|The mountain boils my eggs for free. I only bring the salt.|山がただでたまごをゆでてくれる。おれが用意するのは塩だけさ。|b:tunic t:chef
+Goro|ゴロ|m|firewood carrier|まき運び|The baths do not need firewood. Nobody has told my boss.|温泉にまきはいらないんだ。親方には、まだだれも言ってない。|b:overall
+Sayo|サヨ|F|steam bun seller|蒸しまんじゅう売り|Hot buns! Careful, they are hotter than the gossip.|熱々のおまんじゅう！ うわさ話より熱いから、気をつけて。|b:yukata x:apron
+Tatsuo|タツオ|M|retired sailor|元船乗り|My knees tell the weather better than the sky.|天気のことは、空よりわしのひざのほうがくわしい。|b:yukata e:stache
+Aoi|アオイ|f|music teacher|音楽の先生|Every bathroom is a concert hall.|お風呂場は、どこでもコンサートホールなのよ。|b:yukata h:long
+Kota|コタ|b|bath racer|お風呂の選手|I can stay in the hot bath for one minute! ...Fifty seconds.|ぼく、熱いお風呂に1分も入れるよ！ ……50秒。|b:yukata
+Nori|ノリ|m|bath cleaner|風呂そうじ係|I scrub, I rinse, I sing. The order is important.|こする、流す、歌う。この順番が大事なんだ。|b:tee t:bandana`,
   hill: `
 Vega|ベガ|f|star map painter|星図の絵描き|I need more blue paint. The sky keeps getting bigger.|青い絵の具が足りないの。空がどんどん広がっていくんだもの。|b:coat t:beret
-Orin|オリン|M|clock keeper|時計番|Stars are never late. It is my clock that hurries.|星は遅れたりせん。急いでおるのは、わしの時計のほうじゃ。|b:robe g`,
+Orin|オリン|M|clock keeper|時計番|Stars are never late. It is my clock that hurries.|星は遅れたりせん。急いでおるのは、わしの時計のほうじゃ。|b:robe g
+Altair|アルタイル|m|night guard|夜の見はり番|Nothing happens at night. That is how I know I am good at this.|夜は何も起こらない。つまり、おれの腕がいいってことだ。|b:coat x:scarf
+Lyra|リラ|f|harp player|竪琴ひき|This song has a gap in it. That is for you.|この曲には、すき間があるの。そこは、あなたの番よ。|b:dress h:long
+Nova|ノバ|g|moon fan|月のファン|The moon follows me home every night!|お月さまはね、毎晩うちまでついてくるんだよ！|b:child t:bow
+Ptolem|トレム|M|telescope maker|望遠鏡職人|People look through it to see far. I look through it to see small.|みんなは遠くを見るためにのぞく。わしは、小さいものを見るためにのぞく。|b:vest g`,
+  market: `
+Ravi|ラビ|m|spice seller|スパイス売り|Smell this. Now you will remember today forever.|これをかいでごらん。今日のことを、ずっと忘れなくなるよ。|b:vest t:bandana
+Safi|サフィ|f|fabric seller|布売り|Touch it first. Your eyes can lie, but your fingers cannot.|まずは触ってみて。目はうそをつくけど、指はつかないから。|b:dress x:shawl
+Gomez|ゴメス|m|hat seller|帽子屋|That hat was made for you. It just did not know your name.|その帽子は、きみのために作られたんだ。名前を知らなかっただけさ。|b:jacket t:bowler
+Pepper|ペッパー|g|market runner|市場の使い走り|I can cross the market in ten seconds! Eleven if I smell cake.|市場を10秒で走れるの！ ケーキのにおいがしたら11秒。|b:child
+Bao|バオ|m|noodle cook|めん料理人|A long noodle means a long life. Mine reaches the door.|めんが長いと長生きできる。うちのは、扉まで届くよ。|b:tunic t:chef
+Dalia|ダリア|f|flower seller|花売り|Buy a flower for someone you forgot to thank.|お礼を言い忘れた人に、花を1本どう？|b:dress t:sun
+Kofi|コフィ|m|drummer|太鼓たたき|Walk in rhythm, and even shopping becomes a dance.|リズムに乗って歩けば、買い物だって踊りになる。|b:tee h:afro
+Greta-Lou|グレタルー|F|button collector|ボタン集めの人|I have nine hundred buttons and only two coats.|ボタンは900個あるの。コートは2着だけどね。|b:sweater x:shawl
+Milo|ミロ|b|apprentice baker|パン屋の見習い|I burned the bread, so now it is called "mountain bread."|パンをこがしちゃった。だから「火山パン」って名前にしたんだ。|b:tunic t:chef
+Hassan|ハッサン|m|tea master|お茶の名人|Sit down. The tea needs three minutes, and so do you.|座って。お茶には3分いる。あなたにもね。|b:robe t:bandana
+Ines|イネス|f|letter writer|代筆屋|People tell me their feelings, and I find the spelling.|みんなが気持ちを話して、わたしがつづりを見つけるの。|b:coat g
+Boris|ボリス|m|fish cutter|魚をさばく人|This fish was this big. No, no. THIS big.|この魚は、こんなに大きかったんだ。いやいや、こーんなに。|b:overall e:beard
+Wren|レン子|f|bird seller|小鳥屋|I do not sell the birds. I introduce them.|小鳥は売らないの。紹介するだけよ。|b:vest t:leaf
+Tuck|タック|b|marble champion|ビー玉の王者|I won this marble from my own grandfather.|このビー玉、じいちゃんに勝ってもらったんだ。|b:overall
+Olga|オルガ|F|pickle maker|つけもの名人|A good pickle takes forty days. A good friend takes longer.|おいしいつけものは40日。いい友だちは、もっとかかるよ。|b:dress x:apron
+Enzo|エンゾ|m|street juggler|大道芸人|Five balls, two hands, and one very brave cat.|玉が5つ、手が2つ、それととても勇敢なネコが1ぴき。|b:tee x:tie
+Mei|メイ|f|paper artist|紙細工の職人|Fold it once more. Every crane was almost a mistake.|もう一回折ってみて。どの鶴も、失敗の一歩手前だったの。|b:yukata h:buns
+Rufus|ルーファス|M|chess player|チェスの達人|I have been thinking about this move since breakfast.|この一手を、朝ごはんのときから考えておる。|b:sweater t:cap
+Zola|ゾラ|f|fortune teller|占い師|I see a long road. It is behind you. You walked here.|長い道が見える。あなたの後ろに。歩いてきたのね。|b:robe t:bandana
+Pip|ピップ|b|coin finder|コイン探しの子|Look down when you walk. That is my secret.|歩くときは下を見ること。それが秘密。|b:tee
+Hugo-Lee|ヒューゴリー|m|knife sharpener|とぎ師|Sharp knives are safe. Dull people are dangerous.|切れる包丁は安全だ。危ないのは、ぼんやりした人さ。|b:overall t:cap
+Salma|サルマ|f|date seller|干しくだもの売り|Try one. The second one costs money.|ひとつ食べてみて。2つ目からはお金をもらうわ。|b:dress t:bandana
+Cosmo|コスモ|m|map seller|地図売り|This map is perfect. Only the island is wrong.|この地図は完ぺきだよ。島の形がちがうだけで。|b:coat x:satchel
+Bibi|ビビ|g|balloon girl|風船売りの子|Hold it tight! The sky wants it back.|ぎゅっと持っててね！ 空が返してほしがってるから。|b:child t:bow`,
+  terrace: `
+Jun|ジュン|m|rice planter|田植え名人|Plant one, step back. Plant one, step back. That is my dance.|1本植えて、1歩下がる。1本植えて、1歩下がる。これがおれの踊りさ。|b:tee t:straw
+Haru|ハル|f|water keeper|水の番人|Water goes to everyone, if we open the gate a little.|門を少しずつ開ければ、水はみんなに届くの。|b:overall t:straw
+Bunta|ブンタ|M|scarecrow maker|かかし職人|My scarecrows are so good that my wife talks to them.|わしのかかしは出来がよすぎて、妻が話しかけておる。|b:vest t:straw
+Sora|ソラ|b|frog catcher|カエルとりの子|The green frog is Kero. The other green frog is also Kero.|緑のカエルがケロ。もう1ぴきの緑のカエルも、ケロ。|b:tee
+Tomoe|トモエ|F|rice ball master|おにぎり名人|Three presses. Not two, not four. Three.|にぎるのは3回。2回でも4回でもない、3回だよ。|b:yukata x:apron
+Ash|アッシュ|m|kite maker|たこ職人|Up here, even heavy thoughts can fly.|ここなら、重たい考えごとだって空を飛ぶよ。|b:jacket x:scarf
+Miyu|ミユ|f|tea picker|茶つみの人|Pick only the top two leaves, and thank the rest.|つむのは上の2枚だけ。残りの葉には、お礼を言うの。|b:yukata t:sun
+Dan|ダン|m|goat keeper|ヤギ飼い|My goats climb better than I do. They laugh about it.|ヤギのほうが、おれより登るのがうまい。笑ってやがるんだ。|b:vest e:goatee
+Kiri|キリ|g|cloud watcher|雲をながめる子|That cloud looks like a cloud. The best one today!|あの雲、雲の形してる。今日いちばんの雲だよ！|b:child`,
+  temple: `
+Ione|イオネ|f|shell scholar|貝の学者|Every shell grows around an empty space. So do most ideas.|貝はみんな、からっぽの空間のまわりに育つの。考えも、たいていそう。|b:robe g
+Silas|サイラス|M|silent monk|沈黙の修行者|I have not spoken for ten years. Oh. Never mind.|わしは10年間、口をきいておらん。……おっと。まあよい。|b:robe h:bald
+Petra|ペトラ|f|stone carver|石工|The statue was already inside. I only opened the door.|像は、もともと石の中にいたの。わたしは扉を開けただけ。|b:overall t:bandana
+Cato|ケイトー|m|temple student|神殿の学生|I have one hundred questions. May I start with the easy ones?|質問が100個あります。簡単なのから始めてもいいですか？|b:robe x:satchel
+Thea|テア|F|candle keeper|ろうそく係|I light one for each person who listened today.|今日、人の話を聞いた人の数だけ、火をともすのよ。|b:robe x:shawl
+Rook|ルーク|b|echo tester|こだま調べの子|Hello! ...It said hello back! It always does!|こんにちはー！ ……返ってきた！ いつも返ってくるんだ！|b:tee
+Mirelle|ミレル|f|choir singer|聖歌隊の歌手|The best part of a song is the breath before it.|歌でいちばんいいのは、歌いだす前のひと息よ。|b:dress`,
+  sunset: `
+Reef|リーフ|m|wave rider|波乗り|Wait for the right wave. The wrong ones are fun, too.|いい波を待つんだ。だめな波も、それはそれで楽しいけどね。|b:tee h:quiff
+Oona|ウーナ|F|quilt maker|キルト作り|Each square is somebody who came to visit.|四角い布の1枚1枚が、遊びに来てくれた人なの。|b:dress x:shawl
+Barto|バルト|m|barrel maker|たる職人|A barrel is a house for things that move too much.|たるってのは、じっとしていられないものの家さ。|b:overall e:beard
+Lumi|ルミ|g|firefly friend|ホタルの友だち|The fireflies come out when I say good night.|「おやすみ」って言うと、ホタルが出てくるの。|b:child t:flower
+Marius|マリウス|M|lighthouse dreamer|灯台を夢見る人|I want to build a lighthouse. I have the light. I need the house.|灯台を建てたいんじゃ。明かりはある。あとは建物だけじゃ。|b:coat t:cap
+Cala|カーラ|f|sandal maker|サンダル職人|Left foot first. Always begin with the shy one.|まず左足からね。いつも恥ずかしがり屋から始めるの。|b:dress h:pony
+Finnick|フィニック|b|crab racer|カニレースの子|My crab is called Lightning. He is asleep.|ぼくのカニは「いなずま号」。今は寝てる。|b:tee t:cap
+Vito|ヴィト|m|guitar player|ギターひき|I play until the sun goes down. Sometimes it stays to listen.|日が沈むまで弾くんだ。たまに、太陽が残って聞いてくれるよ。|b:vest t:straw`,
 };
 export const HELLO = { child: [['Hi, {n}!', '{n}、やっほー！'], ['Hey! Do you want to play?', 'ねえ！ 遊ばない？'], ['You came back!', 'また来てくれた！']], adult: [['Hello, {n}. How are you today?', 'こんにちは、{n}。調子はどう？'], ['Nice to see you, {n}.', '会えてうれしいよ、{n}。'], ['Good to see you again.', 'また会えたね。'], ['What a lovely day!', 'いい日だね！']], elder: [['Well, well. Hello there, {n}.', 'おやおや。こんにちは、{n}。'], ['Take your time, {n}.', 'ゆっくりしていきなさい、{n}。']] };
 export const RESIDENTS = [];

@@ -10,7 +10,7 @@ const DIM = { hip: 430, waist: 548, sh: 722, neck: 790, elbow: 112, knee: 195, h
 const HAIRS = { messy: 'spiky', bob: 'bob', short: 'side', pony: 'pony', long: 'long', twin: 'tails' };
 const HATS = { straw: ['straw', '#e9c46a', '#dd4b3e'], ribbon: ['bow', '#dd4b3e', '#dd4b3e'], beret: ['beret', '#b8473d', '#b8473d'], helm: ['helmet', '#e8b13a', '#6b4326'], wizard: ['wizard', '#5b5fc0', '#f0c65c'], crown: ['crown', '#f3c74f', '#f3c74f'] };
 const BRIM = new Set(['straw', 'beret', 'helmet', 'wizard']); // 髪を中に押しこむ帽子
-const GEARS = { wood: ['#b98652', '#6b432c'], iron: ['#aeb8c4', '#67727f'], coat: ['#8f6b52', '#f7ebd8'], silver: ['#e2ecf6', '#6fb9c8'], gold: ['#f3c74f', '#fff3c4'], obsidian: ['#4a4560', '#b79bff'] };
+const GEARS = { wood: ['#b98652', '#6b432c'], iron: ['#aeb8c4', '#67727f'], coat: ['#8f6b52', '#f7ebd8'], silver: ['#e2ecf6', '#6fb9c8'], gold: ['#f3c74f', '#fff3c4'], obsidian: ['#4a4560', '#b79bff'], shell: ['#f3d9cc', '#e08a7a'] };
 function heroGeo(o, fem, S) {
   const { neck, hd, sh: SY, hip, elbow, knee } = DIM, X = fem ? 82 : 92, jobs = [], add = (n, f, w, own, flip) => jobs.push([HP[n] || PT[n], f, flip, w, own]);
   const at = (x, y, z) => [x, y, z], one = b => () => [[b, 1]], head = (x, y, z) => [x * hd, neck + y * hd, z * hd];
