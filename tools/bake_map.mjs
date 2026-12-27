@@ -1,0 +1,4 @@
+// 新しい見た目の大陸の地図 src/main_map_pop.js を作り直す: node tools/bake_map.mjs [Chrome の場所]
+import { build } from 'esbuild'; import { chromium } from 'playwright-core'; import fs from 'fs';
+const js = (await build({ stdin: { contents: "import { groundMain } from './src/mainland.js'; window.A = groundMain(2048).toDataURL('image/webp', .88); window.B = groundMain(2048, 0, 82, 118).toDataURL('image/webp', .86);", resolveDir: '.' }, bundle: true, write: false, format: 'iife', loader: { '.bin': 'binary', '.webp': 'dataurl' } })).outputFiles[0].text;
+const b = await chromium.launch(process.argv[2] ? { executablePath: process.argv[2] } : { channel: 'chrome' }), p = await b.newPage(); p.on('pageerror', e => console.log(e.stack)); await p.setContent('<body></body>'); await p.addScriptTag({ content: js }); fs.writeFileSync('src/main_map_pop.js', `window.MAINMAP="${await p.evaluate(() => A)}";window.CITYMAP="${await p.evaluate(() => B)}";`); await b.close();

@@ -42,7 +42,7 @@ export function regHere(k) { regions[k] = { SIZE, PLACES, PATHS, N, HM, decks, c
 export function useRegion(r) { ({ SIZE, PLACES, PATHS, N, HM, decks, circles, boxes } = typeof r === 'string' ? regions[r] : r); }
 export const solid = (x, z, r) => { const c = { x, z, r }; circles.push(c); return c; };
 
-function groundCanvas() {
+export function groundCanvas() {
   const n = 1024, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data;
   const col = h => { const k = new C(h); return [k.r, k.g, k.b].map(v => Math.pow(v, 1 / 2.2) * 255); };
   const g1 = col('#7fc65a'), g2 = col('#5fae50'), g3 = col('#a4d765'), sand = col('#f0dba4'), wet = col('#d3b681'), path = col('#dcc08c'), pathE = col('#c4a26c'), rock = col('#a79c93'), rock2 = col('#8a7f80'), deep = col('#4f9aa0'), st1 = col('#cfc4b4'), st2 = col('#b8ab9f'), fg = col('#4c9648');
@@ -89,7 +89,7 @@ export function buildWorld(root, q) {
   // sky
   W.dome = skyDome(3200); W.sky = W.dome.material; root.add(W.dome); W.far = farland(); scene.add(W.far);
   // buildings
-  const winM = W.winM = glassMat(), popW = popGlass(winM.emissive);
+  const winM = W.winM = glassMat(), popW = W.glass = popGlass(winM.emissive);
   const HO = [{ x: -10.5, z: -7.5, r: .75, w: 5, d: 4, roof: '#ee9a88', wall: '#ffe9bf', id: 'kitchen', style: 0, door: '#6fb7a8', flowers: ['#ffd25e', '#fff'] }, { x: 7, z: -12.4, r: -.3, w: 5, d: 4, roof: '#7dbcb0', wall: '#ffe0cc', id: 'shop', style: 2, door: '#ff9a7a', chim: 0 }, { x: 13, z: 1.5 - 3, r: -1.45, w: 4.6, d: 4, roof: '#a59dc0', wall: '#e2daf2', id: 'smith', style: 0, door: '#7d86b8', flowers: ['#8fd3ee', '#fff'] },
     { x: -4.6, z: -14, r: .28, w: 5, d: 4, roof: '#ae99cc', wall: '#fadfe9', id: 'elder', style: 1, door: '#7f68b8', flowers: ['#d3b0f0', '#ffe07a'] }, { x: -13.5, z: 4.5, r: 1.5, w: 4.4, d: 3.8, roof: '#ecc67c', wall: '#fff2c4', style: 2, door: '#e58a5a', chim: 0, flowers: ['#ff9a7a', '#fff'] }, { x: 11.5, z: 9.8, r: -2.2, w: 4.4, d: 3.8, roof: '#8db1d6', wall: '#d9ebfa', style: 1, door: '#ffb347', flowers: ['#ffe07a', '#ff9fb0'] }, { x: -4.5, z: 13.6 + 2.6, r: 2.8, w: 4.6, d: 3.8, roof: '#e8a3b4', wall: '#ffe3df', style: 0, door: '#c76a92' }];
   HO.forEach(o => { const g = house({ ...o, winM: popW }); W[o.id] = g; scene.add(g); });

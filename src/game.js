@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { B, M, ss, time, rng } from './geo.js'; import { Moya } from './chars.js'; import { Char, EX } from './people.js'; import { CAST } from './cast.js'; import { Folk, enroll } from './folk.js'; import { RESIDENTS, HELLO } from './residents.js'; import { MONS, MON, MONK, MONT, monster } from './monsters.js'; import { loadTex, envLight, grassField, SKY } from './real.js';
-import { buildWorld, H, terrainH, collide, circles, boxes, inBox, PLACES, SIZE, onDock, pathDist, useRegion, regions } from './world.js';
+import { buildWorld, H, terrainH, collide, circles, boxes, inBox, PLACES, SIZE, onDock, pathDist, useRegion, regions } from './world.js'; import { buildWorld as buildReal } from './world_real.js'; import { POP } from './look.js';
 import { VOICE, PLACES3, NPC4, CAST4, CHAT4, MAIN3, SRC4, GBASE } from './data4.js'; import { buildIsle } from './isle.js';
 import { Hero } from './hero.js'; import { buildMain, prepMain, mountModel } from './mainland.js'; import { outlineMat } from './geo.js'; import { prebuild, weaponB, shieldGeo } from './people.js'; import { rimC } from './face.js';
 import { EL, GEAR, SLOT, CORE, ST, GIM, DROP2, NEEDP, HAZ, DIFF, RUSHQ, CHESTS, FITS, NPC3, CAST3, CHAT3, INSERT, NEEDPOWER1 } from './data3.js';
@@ -49,7 +49,7 @@ function pop(p, txt, cls = '') { const v = p.clone().project(cam); const e = el(
 const heroOpt = () => ({ ...CAST.hero, ...S.look, scarf: null, pants: '#2b2d34', boots: '#33363d', hat: S.hat || null, lash: S.look.body ? S.look.body === 'f' : S.look.style !== 'short', hd: 1, fit: 'hoodie', gear: GEAR[S.g.eq.a].look, shield: GEAR[S.g.eq.s].look });
 function mkHero() { const p = hero?.root.position.clone(), r = hero?.root.rotation.y; if (hero) { scene.remove(hero.root); hero.root.traverse(m => m.geometry?.dispose()); hero.dispose(); } hero = new Hero(heroOpt()); if (p) { hero.root.position.copy(p); hero.root.rotation.y = r; } scene.add(hero.root); }
 function init() {
-  gf = grassField(30000); scene.add(gf); W = WI = buildWorld(scene, 1); S = fresh(); enter(WI); mkHero(); fxInit(); hero.root.position.set(0, H(0, 5), 5);
+  if (!POP) { gf = grassField(30000); scene.add(gf); } W = WI = (POP ? buildWorld : buildReal)(scene, 1); S = fresh(); enter(WI); mkHero(); fxInit(); hero.root.position.set(0, H(0, 5), 5);
 }
 // ---------- regions: the island and the mainland share one engine
 const drop3 = o => { o.traverse?.(m => { if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose(); }); };
@@ -178,12 +178,12 @@ function env(dt) {
   B2.lerp(fc, (1 - clr) * .7); A.lerp(fc, (1 - clr) * .45); SKY.skK.value = 1 - .5 * night; fg.color.copy(B2).lerp(A, .22); fg.near = lerp(4, 25, clr); fg.far = lerp(W === WI ? 420 : 700, 3600, clr);
   hemi.color.copy(B2); hemi.groundColor.lerpColors(a[3], b[3], f); hemi.intensity = lerp(a[4], b[4], f); hemi.color.lerp(MOON[0], night); hemi.groundColor.lerp(MOON[1], night); hemi.intensity = lerp(hemi.intensity, MOON[2], night); sun.color.lerpColors(a[5], b[5], f); sun.intensity = lerp(a[6], b[6], f) * lerp(.72, 1, clr);
   let hk = 0; if (W !== WI && hz > .01 && hazK) { const has2 = S.items[HAZ[hazK].it] > 0, hc = ca.set({ snow: '#d3dde8', moonwood: '#0c1a22', canyon: '#c08a4a', volcano: '#7a3a2a' }[hazK]).multiplyScalar(hazK === 'moonwood' ? 1 : 1 - night * .9); hk = hz * (has2 ? .5 : .92) * (hazK === 'volcano' ? .7 : 1); B2.lerp(hc, hk); A.lerp(hc, hk * .85); SKY.skK.value *= 1 - hk; fg.color.lerp(hc, hk); fg.near = lerp(fg.near, has2 ? 6 : 1, hz); fg.far = lerp(fg.far, has2 ? 260 : 46, Math.sqrt(hz)); hemi.intensity *= hazK === 'moonwood' ? lerp(1, has2 ? .7 : .55, hz) : 1; sun.intensity *= lerp(1, hazK === 'moonwood' ? (has2 ? .55 : .25) : .75, hz); }
-  // ことのは島では、空と日ざしを明るくやわらかくする（夜と朝夕の色はそのまま）
-  const tn = W === WI ? ss(.27, .35, t) * (1 - ss(.66, .74, t)) * clr : 0; if (tn > 0) { A.lerp(ca.set('#3f9fe0'), tn * .8); B2.lerp(cb.set('#cdeef2'), tn * .8); fg.color.lerp(cb, tn * .7); fg.far = lerp(fg.far, 1500, tn); hemi.color.lerp(ca.set('#fff4e6'), tn * .8); hemi.groundColor.lerp(ca.set('#d8e6b8'), tn * .8); hemi.intensity = lerp(hemi.intensity, 1.05, tn); sun.color.lerp(ca.set('#fff0d6'), tn * .6); sun.intensity *= 1 - .36 * tn; }
+  // 新しい見た目では、空と日ざしを明るくやわらかくする（夜と朝夕の色はそのまま）
+  const tn = POP ? ss(.27, .35, t) * (1 - ss(.66, .74, t)) * clr * (1 - hk) : 0; if (tn > 0) { A.lerp(ca.set('#3f9fe0'), tn * .8); B2.lerp(cb.set('#cdeef2'), tn * .8); fg.color.lerp(cb, tn * .7); fg.far = lerp(fg.far, 1500, tn); hemi.color.lerp(ca.set('#fff4e6'), tn * .8); hemi.groundColor.lerp(ca.set('#d8e6b8'), tn * .8); hemi.intensity = lerp(hemi.intensity, 1.05, tn); sun.color.lerp(ca.set('#fff0d6'), tn * .6); sun.intensity *= 1 - .36 * tn; }
   const an = night > .5 ? .9 : (t - .25) / .5 * Math.PI, d = new V3(Math.cos(an) * .85, Math.max(.2, Math.sin(an) * .82), .42).normalize(); SKY.skS.value.copy(d); SKY.skC.value.copy(sun.color).multiplyScalar(sun.intensity * .25); SKY.skD.value.copy(B2).lerp(A, .3).multiplyScalar(.95); SKY.skT.value = night * clr;
   const p = hero.root.position, sx = Math.round(p.x), sz = Math.round(p.z); sun.target.position.set(sx, p.y, sz); sun.position.set(sx + d.x * 70, p.y + d.y * 70, sz + d.z * 70);
   W.winM.emissive.set('#ffb45a').multiplyScalar(night * .85); W.streetM.color.set('#ffd9a0').multiplyScalar(lerp(.45, 2.4, night)); for (const g of W.glows) g.sp.material.opacity = g.night ? night * .55 : (g.o ?? .1) + night * .5; if (W.beam) W.beam.children[0].material.opacity = .012 + night * .10; motes.material.color.set(night > .5 ? '#c8ff8a' : '#fff0d0'); motes.material.opacity = night > .5 ? .7 : .10; W.dome.position.set(cam.position.x, 0, cam.position.z);
-  if (gf) { gf.at(cam.position.x * .35 + p.x * .65, cam.position.z * .35 + p.z * .65); gf.visible = !!gf.on && W !== WI; } envW -= dt; if (envR !== W || envW < 0 && (Math.abs(t - envT) > .012 || Math.abs(clr + hk + tn * .4 - envF) > .08)) { envR = W; envT = t; envF = clr + hk + tn * .4; envW = 2.5; envLight(rd, scene); }
+  if (gf) { gf.at(cam.position.x * .35 + p.x * .65, cam.position.z * .35 + p.z * .65); gf.visible = !!gf.on; } envW -= dt; if (envR !== W || envW < 0 && (Math.abs(t - envT) > .012 || Math.abs(clr + hk + tn * .4 - envF) > .08)) { envR = W; envT = t; envF = clr + hk + tn * .4; envW = 2.5; envLight(rd, scene); }
 }
 // ---------- input and movement
 const inp = { x: 0, y: 0, yaw: 0, pitch: .1, keys: {} }; let camD = 2.65, fight = null;

@@ -11,7 +11,8 @@
   - `monsters.js` モンスター50種類の名前・すみか・強さ・図鑑の文と動き、`monsters/*.glb` 姿（1種類1ファイル。ビルドすると `mon/` に分かれて入り、近づいたときだけ読み込む）、`monsters/sheet.webp` 図鑑の絵（`node tools/monsters/sheet.mjs` で作り直せる）
   - `lords.js` 島のぬし（いつも歩き回っているボス）の表、専用の装備、歩く道の決め方
   - `shops.js` 宿屋と店の表と値段の計算、`sign.js` 宿屋の看板
-  - `pop.js` ことのは島の、丸っこくて明るい見た目（家、木、噴水、街灯、灯台、鉱山の岩、地面の模様）。大陸とヒビキ島は `real.js` のまま
+  - `look.js` 見た目の切り替え。`pop.js` 丸っこくて明るい見た目の部品（家、木、岩、地面の模様など、全部の島で使う）。`main_map_pop.js` その大陸の地面の絵（`node tools/bake_map.mjs` で作り直せる）
+  - 5.8 までの半リアルな見た目も残してある。`world_real.js`（ことのは島）、`arch.js`、`real.js`、`main_map.js`。`node build.mjs www real` で、前の見た目のまま作れる
   - `real.js` 質感・空・水・地面・草木、`far.js` 海の向こうの山と街、`tex.js` 素材画像（`node tools/bake_tex.mjs` で作り直せる。すべて自作で、外部の画像は使っていない）
 - `android/` Android アプリの外側
 - `release/` ビルド済み APK
