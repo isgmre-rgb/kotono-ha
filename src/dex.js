@@ -1,6 +1,6 @@
 // item book and recipe book (menu tab). Where things come from and what they are for is put together from the game tables.
 import { ITEMS, RECIPES, UPG, TOOLS } from './data.js'; import { CRAFT, MK, SIDE } from './data2.js'; import { GEAR, SLOT, HAZ, CHESTS, DROP2 } from './data3.js';
-import { el, ic, btn } from './ui.js'; import { audio, tts } from './audio.js';
+import { el, ic, btn } from './ui.js'; import { MONS } from './monsters.js'; import SHEET from './monsters/sheet.webp'; import { PLACES2 } from './data2.js'; import { EL } from './data3.js'; import { regions } from './world.js'; import { audio, tts } from './audio.js';
 // things gathered in the field. Each one is checked against the real drops of trees, rocks, fishing spots and plants.
 export const FIELD = {
   timber: '木を切る（島と大陸）', oak: '「大きな木」を切る（島の森や北側、月影の森）', apple: '木を切る（ときどき）', herb: '木を切る、魚を釣る（ときどき）', pine: '松の木を切る（語りの遺跡の近く、白嶺の山荘、月影の森）', coconut: 'ヤシの木を切る（夕焼け渓谷、白砂の浜）',
@@ -24,10 +24,11 @@ export const register = (S, k, n) => { const d = S.dex.i, first = !d[k]; d[k] = 
 export const learn = (S, k, n) => { S.dex.r[k] = (S.dex.r[k] || 0) + n; };
 export const backfill = S => { for (const k in S.items) if (ITEMS[k] && !S.dex.i[k]) S.dex.i[k] = Math.max(1, S.items[k] || 0); }; // saves from before the books: anything ever held counts
 
-const V = { tab: 'item', f: 'all', rf: 'cook', item: null, rec: null, via: false }, IF = [['all', 'すべて'], ['mat', '素材'], ['food', '食べもの'], ['made', '工作品'], ['rare', '貴重品']], RF = [['cook', '料理'], ['made', '工作品'], ['gear', '装備'], ['now', '今作れる']];
+const V = { tab: 'item', f: 'all', rf: 'cook', item: null, rec: null, mon: null, mf: 'all', via: false }, IF = [['all', 'すべて'], ['mat', '素材'], ['food', '食べもの'], ['made', '工作品'], ['rare', '貴重品']], RF = [['cook', '料理'], ['made', '工作品'], ['gear', '装備'], ['now', '今作れる']];
 export function dexTab(b, re, { S, icon, gearIcon, gst, has, own }) {
   const keys = Object.keys(ITEMS), got = k => S.dex.i[k] > 0, made = k => GEAR[k] ? own(k) !== undefined : S.dex.r[k] > 0, ready = (k, c) => has(c) && !(GEAR[k] && own(k) !== undefined), all = [...recipes.cook(), ...recipes.made(), ...recipes.gear()], name = k => GEAR[k] ? [GEAR[k].ja, GEAR[k].en] : ITEMS[k], pic = k => GEAR[k] ? gearIcon(k) : icon(k);
-  const isI = V.tab === 'item', top = el('div', 'dt tabs'); for (const [k, n] of [['item', 'アイテム図鑑'], ['rec', 'レシピ図鑑']]) top.append(btn(n, 'dm' + (V.tab === k ? ' on' : ''), () => { V.tab = k; re(); }));
+  const isI = V.tab === 'item', isM = V.tab === 'mon', top = el('div', 'dt tabs'); for (const [k, n] of [['item', 'アイテム図鑑'], ['rec', 'レシピ図鑑'], ['mon', 'モンスター図鑑']]) top.append(btn(n, 'dm' + (V.tab === k ? ' on' : ''), () => { V.tab = k; re(); }));
+  if (isM) return monTab(b, re, top, S, icon);
   const N = isI ? [keys.filter(got).length, keys.length, '発見'] : [all.filter(r => made(r[0])).length, all.length, '作った']; top.append(el('div', 'dp', `<span>${N[2]} <b>${N[0]}</b> / ${N[1]}</span><div class="xb"><i style="width:${N[0] / N[1] * 100}%"></i></div>`));
   const flt = el('div', 'tabs df'); for (const [k, n] of isI ? IF : RF) flt.append(btn(n, (isI ? V.f : V.rf) === k ? 'on' : '', () => { if (isI) V.f = k; else V.rf = k; re(); }));
   const L = isI ? keys.filter(k => V.f === 'all' || kindOf(k) === V.f) : V.rf === 'now' ? all.filter(r => ready(...r)) : recipes[V.rf](), ks = isI ? L : L.map(r => r[0]), left = el('div', 'dl'), g = el('div', 'dg'), D = el('div', 'dd'), cards = {}; left.append(flt, g);
@@ -52,4 +53,18 @@ export function dexTab(b, re, { S, icon, gearIcon, gst, has, own }) {
   const show = (k, via) => { if (isI) { V.item = k; V.via = !!via; showItem(k, via); } else { V.rec = k; showRec(k); } for (const q in cards) cards[q].classList.toggle('on', q === k); };
   for (const k of ks) { const ok = isI ? got(k) : true, x = btn(`${pic(k)}<span>${ok ? name(k)[0] : '？？？'}</span>${!isI && made(k) ? '<i>✓</i>' : ''}`, 'dk' + (ok ? '' : ' un') + (!isI && ready(k, recipeOf(k)[1]) ? ' rd' : ''), () => show(k)); x.dataset.k = k; cards[k] = x; g.append(x); }
   b.append(top, el('div', 'dx')); b.lastChild.append(left, D); const cur = isI ? V.item : V.rec; if (ks.length) show(ks.includes(cur) ? cur : ks[0], isI && ks.includes(cur) && V.via); cards[cur]?.scrollIntoView({ block: 'nearest' });
+}
+// ---------- モンスター図鑑。近くで見つけると姿と名前、勝つと説明と弱点がのる
+const MF = [['all', 'すべて'], ['island', 'ことのは島'], ['main', '大陸'], ['won', '勝った']], face = (i, c = '') => `<div class="mp ${c}" style="background-image:url(${SHEET});background-position:${i % 10 / 9 * 100}% ${(i / 10 | 0) / 4 * 100}%"></div>`;
+function monTab(b, re, top, S, icon) {
+  const D0 = S.dex.m, seen = m => !!D0[m.id], won = m => D0[m.id]?.n > 0, place = m => (m.region === 'main' ? PLACES2 : regions.island.PLACES)[m.place].ja, L = MONS.filter(m => V.mf === 'all' || m.region === V.mf || V.mf === 'won' && won(m)), left = el('div', 'dl'), flt = el('div', 'tabs df'), g = el('div', 'dg'), D = el('div', 'dd'), cards = {}, n = MONS.filter(seen).length;
+  top.append(el('div', 'dp', `<span>発見 <b>${n}</b> / ${MONS.length}</span><div class="xb"><i style="width:${n / MONS.length * 100}%"></i></div>`)); for (const [k, t] of MF) flt.append(btn(t, V.mf === k ? 'on' : '', () => { V.mf = k; re(); })); left.append(flt, g); if (!L.length) g.append(el('p', 'none', 'まだ勝ったモンスターはいません。'));
+  const show = m => {
+    V.mon = m.id; D.innerHTML = ''; D.scrollTop = 0; const s = seen(m), w = won(m), i = MONS.indexOf(m), h = el('div', 'dh', `${face(i, s ? 'big' : 'big un')}<div><small>No.${String(i + 1).padStart(3, '0')}</small><b>${s ? m.en : '？？？'}</b><span>${s ? m.ja : 'まだ見つけていません'}</span></div>`); if (s) h.append(btn(ic('spk'), 'spk', () => tts.say(w ? `${m.en}. ${m.line}` : m.en, S.opts.rate))); D.append(h);
+    if (s) D.append(el('div', 'ds', `<div><b>${m.type}</b>${m.typeEn}</div><div><b>${m.lv}</b>レベル</div><div><b>${D0[m.id].n}</b>勝った数</div>`)); D.append(el('h4', '', s ? 'すみか' : '見つけるヒント'), el('p', 'dn', `${m.region === 'main' ? '大陸' : 'ことのは島'}の${place(m)}${m.place === 'city' ? 'の城壁の外' : ''}`));
+    if (w) { D.append(el('h4', '', '説明'), el('p', 'de', `${m.line}<br><small>${m.lineJa}</small>`), el('h4', '', '弱点'), el('p', 'dn', `<i class="el" style="background:${EL[m.weak][1]}">${EL[m.weak][0]}</i>`), el('h4', '', '落とすもの')); const c = el('div', 'dcs'); for (const k of new Set([m.drop, 'wisp'])) c.append(el('div', 'dc', `${icon(k)}<span>${ITEMS[k][0]}</span>`)); D.append(c); } else if (s) D.append(el('p', 'note', '勝つと、説明と弱点がわかります。'));
+    for (const k in cards) cards[k].classList.toggle('on', k === m.id);
+  };
+  for (const m of L) { const x = btn(`${face(MONS.indexOf(m))}<span>${seen(m) ? m.ja : '？？？'}</span>${won(m) ? '<i>✓</i>' : ''}`, 'dk' + (seen(m) ? '' : ' un'), () => show(m)); x.dataset.k = m.id; cards[m.id] = x; g.append(x); }
+  b.append(top, el('div', 'dx')); b.lastChild.append(left, D); if (L.length) show(L.find(m => m.id === V.mon) || L[0]); cards[V.mon]?.scrollIntoView({ block: 'nearest' });
 }

@@ -2,3 +2,6 @@
 *.apk binary
 *.woff2 binary
 *.png binary
+*.glb binary
+*.webp binary
+*.bin binary

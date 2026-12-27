@@ -74,3 +74,5 @@ body:not(.play) #stick,body:not(.play) #hud,body:not(.play) #act,body:not(.play)
 .dbox,#quiz,.pbox,.win{box-shadow:0 8px 34px #0007}.dname{border-radius:4px;font-weight:500}#load{background:#16222d}#foe,.hp{font-weight:500}.hp{height:7px;border:0}
 @media(max-height:480px){#tl{top:12px}#goal{font-size:13px}#tr{top:12px;gap:8px}#comp{width:68px;height:68px}#mini{width:104px;height:104px;left:calc(16px + var(--sl));bottom:16px}#br{bottom:6px}#act{bottom:66px;min-width:70px;height:70px}#ride{bottom:72px}#toasts{top:118px}}
 body:not(.busy) #toasts{left:50%;transform:translateX(-50%);top:16px;justify-items:center;max-width:38vw}#goal{max-width:38vw}.mapw canvas{filter:saturate(.55) brightness(.88) contrast(1.06)}
+.mp{width:56px;height:56px;background-size:1000% 500%}.mp.big{width:84px;height:84px;flex:none}.un .mp,.mp.un{filter:brightness(0);opacity:.22}
+.nw{white-space:nowrap}
