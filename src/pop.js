@@ -1,9 +1,7 @@
-// ことのは町の、丸っこくて明るい見た目。家・木・噴水・街灯・柵・花と、町の地面の模様（葉っぱの形「ことのは」を目印にしている）
+// ことのは島の、丸っこくて明るい見た目。家・木・噴水・街灯・柵・花・灯台・鉱山の岩と、地面の模様（葉っぱの形「ことのは」を目印にしている）
 import * as T from 'three'; import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'; import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { B, blob, tube, rng, time } from './geo.js'; import { SKY } from './real.js';
 const TAU = Math.PI * 2, C = T.Color, V2 = (x, y) => new T.Vector2(x, y), V3 = (x, y, z) => new T.Vector3(x, y, z);
-export const POPR = 27; // 町の広さ。ここから外は、これまでの見た目のまま
-export const inTown = (x, z, m = 0) => Math.hypot(x, z) < POPR + m;
 const lt = (c, k) => '#' + new C(c).lerp(new C('#fff'), k).getHexString(), dk = (c, k) => '#' + new C(c).lerp(new C('#5a3b52'), k).getHexString();
 // ---------------------------------------------------------------- materials: plain colours, soft shade, a little light around the edges
 function popMat(sway = 0, o = {}) {
@@ -17,14 +15,15 @@ function popMat(sway = 0, o = {}) {
  vec3 wp=(modelMatrix*vec4(position,1.)).xyz;
 #endif
  float sw=${sway.toFixed(3)}*max(0.,position.y);transformed.x+=sin(uT*1.3+wp.x*.35+wp.z*.25)*sw;transformed.z+=cos(uT*1.05+wp.x*.3)*sw*.6;`);
-    s.fragmentShader = 'uniform vec3 skD,skC;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `{float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.5);outgoingLight+=diffuseColor.rgb*((skD*.5+skC*.1)*.22+(skD+skC*.25)*rm*.26);}
+    s.fragmentShader = 'uniform vec3 skD,skC;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `{float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.5);outgoingLight+=diffuseColor.rgb*((skD*.5+skC*.1)*.36+(skD+skC*.25)*rm*.26);}
 #include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => 'pop' + sway; return m;
 }
 export const PM = { prop: popMat(), leaf: popMat(.012), soft: popMat(.09) };
 export function popGlass(emissive) { const m = new T.MeshStandardMaterial({ color: '#8fd0e6', roughness: .16, metalness: 0, envMapIntensity: 1.1 }); m.emissive = emissive; return m; } // 夜の明かりは、ほかの窓と同じ色を使う
 export class PB extends B {
-  add(g, c, o = {}) { return super.add(g, c, { t: 0, gr: [1.5, .73], ...o }); }
+  add(g, c, o = {}) { if (o.flat && g.parameters?.radialSegments > 6) o = { ...o, flat: 0 }; return super.add(g, c, { t: 0, gr: [1.12, .66], ...o }); }
+  box(w, h, d, c, o) { return Math.min(w, h, d) < .07 ? super.box(w, h, d, c, o) : this.rbox(w, h, d, c, o, Math.min(w, h, d) * .3); }
   rbox(w, h, d, c, o, r = .08) { return this.add(new RoundedBoxGeometry(w, h, d, Math.min(w, h, d) < .3 ? 1 : 2, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001)), c, o); }
   ball(r, c, o, n = 12) { return this.add(new T.SphereGeometry(r, n, Math.max(4, n * .6 | 0)), c, o); }
   mesh(m = PM.prop) { return super.mesh(m); }
@@ -39,13 +38,13 @@ const sprout = (b, p, k = 1, c = '#8ed45c', m) => { b.cyl(.025 * k, .035 * k, .2
 // ---------------------------------------------------------------- houses
 export function popHouse(o, winM) {
   const b = new PB(), wb = new B(), { w, d, wall, roof, style = 0, trim = '#fffaf0', door } = o, base = .3, h = 2.62, rh = [2.35, 2.95, 2.1][style], r = rng(o.seed || 5), z0 = d / 2, wood = '#c98f62';
-  b.rbox(w + .3, .62, d + .3, '#d9cdc3', { p: [0, .1, 0], g: '#b9aaa6' }, .2); b.rbox(w, h, d, wall, { gr: [1.7, .88], p: [0, base + h / 2 - .1, 0], g: dk(wall, .1) }, .3);
+  b.rbox(w + .3, .62, d + .3, '#d9cdc3', { p: [0, .1, 0], g: '#b9aaa6' }, .2); b.rbox(w, h, d, wall, { gr: [1.25, .74], p: [0, base + h / 2 - .1, 0], g: dk(wall, .1) }, .3);
   b.rbox(w + .05, .5, d + .05, lt(o.skirt || roof, .5), { p: [0, base + .3, 0] }, .2);
   // 屋根：ふっくらした断面の厚い板に、丸いうろこ瓦を重ねる
   const H = base + h - .28, hw = w / 2 + .55, P = [[[1, 0], [1.0, .62], [.52, 1], [0, 1]], [[1, 0], [.62, .2], [.42, .92], [0, 1.02]], [[1, 0], [.86, .5], [.5, .92], [0, 1]]][style], cv = new T.CubicBezierCurve(...P.map(([x, y]) => V2(x * hw, y * rh))), N = 14, out = [], inn = [];
   for (let i = 0; i <= N; i++) { const p = cv.getPoint(i / N), t = cv.getTangent(i / N), n = V2(t.y, -t.x); out.push(p); inn.push(V2(Math.max(0, p.x - n.x * .24), p.y - n.y * .24)); }
   const rl = d + 1.0, sh = new T.Shape([...out, ...out.slice(0, -1).reverse().map(p => V2(-p.x, p.y)), ...inn.slice(0, -1).map(p => V2(-p.x, p.y)), ...inn.slice().reverse()]); b.add(puff(sh, rl, .09, 5, 2), lt(roof, .1), { p: [0, H, 0], g: dk(roof, .12) });
-  { const g = [V2(w / 2 - .12, .7 - h)]; for (const p of inn) if (p.x < w / 2 - .12) g.push(V2(p.x, p.y + .06)); g.push(...g.slice().filter(p => p.x > 0).reverse().map(p => V2(-p.x, p.y))); b.add(puff(new T.Shape(g), d + .04, .06, 5, 2), wall, { gr: [1.7, .88], p: [0, H, 0] }); }
+  { const g = [V2(w / 2 - .12, .7 - h)]; for (const p of inn) if (p.x < w / 2 - .12) g.push(V2(p.x, p.y + .06)); g.push(...g.slice().filter(p => p.x > 0).reverse().map(p => V2(-p.x, p.y))); b.add(puff(new T.Shape(g), d + .04, .06, 5, 2), wall, { gr: [1.25, .74], p: [0, H, 0] }); }
   { const L = cv.getLength(), rows = Math.round(L / .56), rw = L / rows, nz = Math.round((rl - .06) / .52), u = (rl - .06) / nz, s = new T.Shape(); s.moveTo(-rl / 2 + .03, 0); for (let i = 0; i < nz; i++) { const x = -rl / 2 + .03 + i * u; s.bezierCurveTo(x + u * .04, -.24, x + u * .96, -.24, x + u, 0); } s.lineTo(rl / 2 - .03, rw + .02); s.lineTo(-rl / 2 + .03, rw + .02); s.closePath(); const g = puff(s, .1, .035, 3, 1);
     for (let i = 0; i < rows; i++) { const k = (i + .38) / rows, p = cv.getPointAt(Math.min(1, k)), t = cv.getTangentAt(Math.min(1, k)), c = i % 2 ? roof : lt(roof, .16); for (const q of [-1, 1]) { const Y = V3(t.x * q, t.y, 0), n = V3(t.y * q, -t.x, 0); Y.addScaledVector(n, -.1).normalize(); const Z = n.clone().addScaledVector(Y, -n.dot(Y)).normalize(), X = Y.clone().cross(Z), m = new T.Matrix4().makeBasis(X, Y, Z); m.setPosition(p.x * q + n.x * .055, H + p.y + n.y * .055, 0); b.add(g, c, { m }); } } }
   b.add(new T.CapsuleGeometry(.17, rl - .2, 5, 12), lt(roof, .34), { p: [0, H + rh + .07, 0], r: [Math.PI / 2, 0, 0] }); for (const q of [-1, 1]) b.ball(.23, trim, { p: [0, H + rh + .09, q * (rl / 2 - .02)] }, 12);
@@ -68,20 +67,20 @@ export function popHouse(o, winM) {
   const g = new T.Group(), m = b.mesh(); g.add(m); const wm = wb.mesh(winM); wm.castShadow = false; g.add(wm); return { g, h: H + rh };
 }
 // ---------------------------------------------------------------- plants
-const crown = (b, L, top, low, c) => { const q = blob(L, { c, k: 9, det: 5, dark: .3 }); return b.add(q.g, top, { g: low, ao: q.ao, gr: [1.4, .76] }); };
-export function popTree(v) { // 0 まる 1 ふたつ重ね 2 花の木 3 もみ
+const crown = (b, L, top, low, c, K = 9, D = 4) => { const q = blob(L, { c, k: K, det: D, dark: .3 }); return b.add(q.g, top, { g: low, ao: q.ao, gr: [1.06, .66] }); };
+export function popTree(v) { // 0 まる 1 しずく形 2 花の木 3 もみ
   const b = new PB(), bark = '#b5835f', r = rng(v * 7 + 2); if (v !== 3) { b.add(tube([[0, -.2, 0], [.03, .5, 0], [-.03, 1.2, .02], [0, 2, 0]], .3, .2, 7, 10), bark, { g: '#8d6350' }); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .5; b.ball(.2, bark, { p: [Math.cos(a) * .23, -.02, Math.sin(a) * .23], s: [1, .8, 1], g: '#8d6350' }, 8); } }
-  if (v === 0) { crown(b, [[0, 2.75, 0, 1.25, 1.1, 1.25], [.85, 2.45, .25, .78], [-.8, 2.5, .3, .8], [.1, 2.45, -.85, .8], [.05, 2.4, .88, .76], [.12, 3.45, 0, .8]], '#9ade62', '#4fae5c', [0, 2.65, 0]); sprout(b, [.12, 4.16, 0], 1.25, '#b5ea74'); }
-  if (v === 1) { crown(b, [[0, 2.35, 0, 1.4, .82, 1.4], [.9, 2.2, .5, .7, .6, .7], [-.9, 2.25, .3, .72, .6, .72], [0, 2.2, -.95, .7, .6, .7], [-.2, 2.2, 1, .66, .56, .66]], '#b4e069', '#62b356', [0, 2.35, 0]); crown(b, [[0, 3.45, 0, .98, .8, .98], [.5, 3.35, .3, .6], [-.5, 3.4, -.2, .6]], '#c6ea78', '#7cc45c', [0, 3.45, 0]); sprout(b, [0, 4.18, 0], 1.15, '#d3f08a'); }
-  if (v === 2) { crown(b, [[0, 2.8, 0, 1.3, 1.02, 1.3], [.92, 2.6, .1, .8], [-.88, 2.62, .25, .82], [.1, 2.6, -.9, .8], [-.05, 2.55, .95, .78], [-.25, 3.4, .1, .82]], '#ffc3d6', '#f08fb2', [0, 2.75, 0]); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 1 - (i + .5) / 26 * 1.5, q = Math.sqrt(Math.max(0, 1 - y * y)); b.ball(.12, i % 3 ? '#fff4f6' : '#ff9fbf', { p: [Math.cos(a) * q * 1.55, 2.85 + y * 1.18, Math.sin(a) * q * 1.55], s: [1, .75, 1] }, 5); } sprout(b, [-.25, 4.12, .1], 1.1, '#a8e070'); }
-  if (v === 3) { b.cyl(.2, .27, 1, bark, { p: [0, .35, 0] }, 10); for (let i = 0; i < 4; i++) { const R = 1.5 - i * .33, y = .95 + i * .95; b.add(new T.LatheGeometry([[0, .0], [R * .72, .02], [R * .95, .1], [R, .24], [R * .86, .42], [R * .5, .92], [R * .2, 1.35], [0, 1.45]].map(p => V2(...p)), 18), i % 2 ? '#6fcb8a' : '#5cbb80', { p: [0, y, 0], g: '#3b9670' }); } sprout(b, [0, 5.1, 0], 1.1, '#b5ea74'); }
+  if (v === 0) { crown(b, [[0, 2.75, 0, 1.25, 1.1, 1.25], [.85, 2.45, .25, .78], [-.8, 2.5, .3, .8], [.1, 2.45, -.85, .8], [.05, 2.4, .88, .76], [.12, 3.45, 0, .8]], '#98c878', '#5c9f6c', [0, 2.65, 0]); sprout(b, [.12, 4.16, 0], 1.25, '#b5ea74'); }
+  if (v === 1) crown(b, [[0, 2.65, 0, 1.12, 1.15, 1.12], [.05, 3.55, 0, .74, .85, .74], [.72, 2.3, .3, .68], [-.7, 2.4, .2, .68], [.05, 2.3, -.78, .66], [-.1, 2.2, .78, .62]], '#b3cf7c', '#6fa866', [0, 2.75, 0], 6), sprout(b, [.05, 4.33, 0], 1.15, '#c3dc8c');
+  if (v === 2) { crown(b, [[0, 2.8, 0, 1.3, 1.02, 1.3], [.92, 2.6, .1, .8], [-.88, 2.62, .25, .82], [.1, 2.6, -.9, .8], [-.05, 2.55, .95, .78], [-.25, 3.4, .1, .82]], '#f3c6d2', '#d696ac', [0, 2.75, 0]); for (let i = 0; i < 16; i++) { const a = i * 2.4, y = 1 - (i + .5) / 16 * 1.5, q = Math.sqrt(Math.max(0, 1 - y * y)); b.ball(.12, i % 3 ? '#fbeef0' : '#e8a4b8', { p: [Math.cos(a) * q * 1.55, 2.85 + y * 1.18, Math.sin(a) * q * 1.55], s: [1, .75, 1] }, 5); } sprout(b, [-.25, 4.12, .1], 1.1, '#a8e070'); }
+  if (v === 3) { b.cyl(.2, .27, 1, bark, { p: [0, .35, 0] }, 10); for (let i = 0; i < 4; i++) { const R = 1.5 - i * .33, y = .95 + i * .95; b.add(new T.LatheGeometry([[0, .0], [R * .72, .02], [R * .95, .1], [R, .24], [R * .86, .42], [R * .5, .92], [R * .2, 1.35], [0, 1.45]].map(p => V2(...p)), 18), i % 2 ? '#86bf98' : '#74b08c', { p: [0, y, 0], g: '#4f8f78' }); } sprout(b, [0, 5.1, 0], 1.1, '#b5ea74'); }
   return b.geo();
 }
-export const popBush = v => { const b = new PB(); crown(b, [[0, .32, 0, .62, .5, .62], [.45, .26, .15, .42, .36, .42], [-.45, .26, .1, .44, .38, .44], [.05, .24, .42, .4, .33, .4]], v ? '#a9df6a' : '#86d168', v ? '#5fb458' : '#46a45e', [0, .3, 0]); const c = v ? ['#fff', '#ffe37a'] : ['#ff9fb8', '#fff']; for (let i = 0; i < 9; i++) { const a = i * 2.4, y = .35 + (i % 3) * .2, q = Math.sqrt(1 - y * y); b.ball(.075, c[i % 2], { p: [Math.cos(a) * q * .7, .32 + y * .48, Math.sin(a) * q * .64], s: [1, .7, 1] }, 6); } return b.geo(); };
-export const popRock = () => { const b = new PB(); const q = blob([[0, .3, 0, .8, .58, .7], [.42, .22, .2, .45, .36, .42], [-.4, .2, .12, .46, .36, .44]], { c: [0, .28, 0], k: 7, det: 6 }); b.add(q.g, '#d6cfd6', { g: '#a49bab', ao: q.ao }).ball(.3, '#a5da72', { p: [-.1, .76, 0], s: [1.35, .42, 1.1] }, 10); return b.geo(); };
-export const popTuft = () => { const b = new PB(); for (let i = 0; i < 4; i++) b.add(leaf(.24 + (i % 2) * .1, .085, .04, 2), i % 2 ? '#b2e46e' : '#8ed45f', { r: [.1, i * 1.7, (i - 1.5) * .42], g: '#62b356' }); return b.geo(); };
+export const popBush = v => { const b = new PB(); crown(b, [[0, .32, 0, .62, .5, .62], [.45, .26, .15, .42, .36, .42], [-.45, .26, .1, .44, .38, .44], [.05, .24, .42, .4, .33, .4]], v ? '#adca7c' : '#90c07c', v ? '#74a565' : '#5b9a6a', [0, .3, 0], 9, 3); const c = v ? ['#fff', '#ffe37a'] : ['#ff9fb8', '#fff']; for (let i = 0; i < 7; i++) { const a = i * 2.4, y = .35 + (i % 3) * .2, q = Math.sqrt(1 - y * y); b.ball(.075, c[i % 2], { p: [Math.cos(a) * q * .7, .32 + y * .48, Math.sin(a) * q * .64], s: [1, .7, 1] }, 6); } return b.geo(); };
+export const popRock = () => { const b = new PB(); const q = blob([[0, .3, 0, .8, .58, .7], [.42, .22, .2, .45, .36, .42], [-.4, .2, .12, .46, .36, .44]], { c: [0, .28, 0], k: 7, det: 4 }); b.add(q.g, '#d6cfd6', { g: '#a49bab', ao: q.ao }).ball(.3, '#a5da72', { p: [-.1, .76, 0], s: [1.35, .42, 1.1] }, 10); return b.geo(); };
+export const popTuft = () => { const b = new PB(); for (let i = 0; i < 3; i++) b.add(leaf(.24 + (i % 2) * .1, .15, .045, 1), i % 2 ? '#aecb7e' : '#93bf72', { r: [.1, i * 1.7, (i - 1) * .5], g: '#74ab64' }); return b.geo(); };
 export const popFlower = v => { const s = new PB(), h = new PB(); s.cyl(.014, .018, .3, '#6fbf57', { p: [0, .15, 0] }, 5); for (const q of [-1, 1]) s.add(leaf(.2, .1, .03, 2), '#86cf5e', { p: [0, .04, 0], r: [0, q * .6, -q * .9] }); // 白い花びらに、株ごとの色をかける
-  if (v) { h.ball(.115, '#fff', { gr: [1, 1.05], p: [0, .36, 0], s: [1, 1.15, 1], g: '#e8d8e0' }, 8); for (let i = 0; i < 3; i++) h.ball(.075, '#fff', { gr: [1, 1.05], p: [Math.cos(i * 2.1) * .06, .42, Math.sin(i * 2.1) * .06], s: [1, 1.5, 1] }, 6); } else { for (let i = 0; i < 5; i++) h.ball(.085, '#fff', { gr: [1, 1.05], p: [Math.cos(i * 1.257) * .095, .32 + Math.sin(i * 1.257) * .035, Math.sin(i * 1.257) * .085], s: [1, .5, 1] }, 7); s.ball(.06, '#ffd24a', { p: [0, .355, .01], s: [1, .75, 1] }, 8); } return [s.geo(), h.geo()]; };
+  if (v) { h.ball(.115, '#fff', { gr: [.9, .86], p: [0, .36, 0], s: [1, 1.15, 1], g: '#e8d8e0' }, 8); for (let i = 0; i < 3; i++) h.ball(.075, '#fff', { gr: [.9, .86], p: [Math.cos(i * 2.1) * .06, .42, Math.sin(i * 2.1) * .06], s: [1, 1.5, 1] }, 6); } else { for (let i = 0; i < 5; i++) h.ball(.085, '#fff', { gr: [.9, .86], p: [Math.cos(i * 1.257) * .095, .32 + Math.sin(i * 1.257) * .035, Math.sin(i * 1.257) * .085], s: [1, .5, 1] }, 7); s.ball(.06, '#ffd24a', { p: [0, .355, .01], s: [1, .75, 1] }, 8); } return [s.geo(), h.geo()]; };
 // ---------------------------------------------------------------- things in the square
 export function popFountain() {
   const b = new PB(), w = new PB(); b.add(new T.LatheGeometry([[0, 0], [2.18, 0], [2.32, .1], [2.34, .42], [2.3, .6], [2.16, .7], [2.0, .66], [1.94, .5], [1.94, .2], [0, .2]].map(p => V2(...p)), 40), '#f6ecdf', { g: '#d8c6bd' });
@@ -109,26 +108,35 @@ export function popBoard() { const d = new PB(); for (const s of [-1, 1]) d.add(
 export const popBarrel = b => (x, z, y = 1.66) => { b.add(new T.LatheGeometry([[0, 0], [.3, 0], [.36, .08], [.42, .4], [.36, .74], [.3, .82], [0, .82]].map(p => V2(...p)), 16), '#dba272', { p: [x, y, z], g: '#bd8460' }); for (const q of [.2, .62]) b.add(new T.TorusGeometry(.395, .035, 6, 20), '#fff1dc', { p: [x, y + q, z], r: [Math.PI / 2, 0, 0] }); };
 export function popFence(b, x, z, y, a, L, last) { b.add(new T.CapsuleGeometry(.105, .62, 5, 10), '#fffaf0', { p: [x, y + .4, z], g: '#e9dccf' }); if (last) return; for (const h of [.34, .62]) b.add(new T.CapsuleGeometry(.05, L - .1, 4, 8), '#f3e6d6', { p: [x + Math.sin(a) * L / 2, y + h, z + Math.cos(a) * L / 2], r: [Math.PI / 2, a, 0], o: 'YXZ' }); }
 export function popFlags(pts, h) { // 街灯から街灯へ渡す、葉っぱの旗
-  const b = new PB(), cs = ['#ff9fb0', '#ffe07a', '#9fdc8a', '#8fd3ee', '#d3b0f0', '#fffaf0']; let q = 0; for (let i = 0; i < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], y0 = h(x0, z0), y1 = h(x1, z1), D = Math.hypot(x1 - x0, z1 - z0), n = Math.round(D / .6), a = Math.atan2(-(z1 - z0), x1 - x0), f = t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 2.95 - Math.sin(t * Math.PI) * .42, z0 + (z1 - z0) * t]; b.add(tube([0, .2, .4, .6, .8, 1].map(f), .016, .016, 16, 5), '#fff6ea'); for (let k = 1; k < n; k++) b.add(leaf(.3, .125, .03, 6), cs[q++ % 6], { p: f(k / n), r: [Math.PI, a, 0], o: 'YXZ' }); } return b;
+  const b = new PB(), cs = ['#ff9fb0', '#ffe07a', '#9fdc8a', '#8fd3ee', '#d3b0f0', '#fffaf0']; let q = 0; for (let i = 0; i < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], y0 = h(x0, z0), y1 = h(x1, z1), D = Math.hypot(x1 - x0, z1 - z0), n = Math.round(D / .6), a = Math.atan2(-(z1 - z0), x1 - x0), f = t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 2.95 - Math.sin(t * Math.PI) * .42, z0 + (z1 - z0) * t]; b.add(tube([0, .2, .4, .6, .8, 1].map(f), .016, .016, 16, 5), '#fff6ea'); for (let k = 1; k < n; k++) b.add(leaf(.3, .125, .03, 4), cs[q++ % 6], { p: f(k / n), r: [Math.PI, a, 0], o: 'YXZ' }); } return b;
 }
+// ---------------------------------------------------------------- outside the town
+export function popBoulder(b, p, s, r, c = '#c9c0c8', sd = 0) { const q = blob([[0, .25, 0, .92, .72, .84], [.5, .1, .3, .52, .5, .5], [-.5, .12, .2, .54, .5, .5], [.1 + sd * .1, .5, -.3, .55, .5, .5]], { c: [0, .2, 0], k: 7, det: 5 }); return b.add(q.g, c, { p, s, r: [0, r, 0], g: '#968c9c', ao: q.ao }); }
+export function popOre([hi, lo], col = '#c6bcc4') { const b = new PB(); popBoulder(b, [0, .12, 0], [.98, .95, .98], 0, col); for (let i = 0; i < 6; i++) { const a = i * 2.4, k = i ? .72 + (i % 3) * .14 : 1.25, m = new T.Matrix4().compose(V3(Math.cos(a) * (i ? .4 : .05), .78 - (i ? .16 : 0), Math.sin(a) * (i ? .36 : .05)), new T.Quaternion().setFromEuler(new T.Euler(Math.sin(a) * (i ? .55 : 0), 0, -Math.cos(a) * (i ? .55 : 0))), V3(k, k, k)); b.add(new T.LatheGeometry([[0, -.1], [.15, -.05], [.21, .5], [.17, .66], [.05, .84], [0, .86]].map(p => V2(...p)), 6), hi, { m, g: lo, flat: 1 }); } return b.geo(); }
+export function popLighthouse() { const b = new PB(), R = y => 2.15 - .75 * Math.sin(Math.min(1, y / 9) * Math.PI / 2), ring = (y0, y1, c, e = 0) => b.add(new T.LatheGeometry(Array.from({ length: 7 }, (_, i) => { const y = y0 + (y1 - y0) * i / 6; return V2(R(y) + e, y); }), 28), c); ring(0, 9, '#fbf3e6'); ring(1.9, 3.5, '#ef9c8c', .04); ring(5.2, 6.7, '#ef9c8c', .04);
+  b.add(new T.LatheGeometry([[0, -.5], [2.75, -.5], [2.8, .2], [2.6, .5], [2.1, .56], [0, .56]].map(p => V2(...p)), 28), '#ddd1c8', { g: '#b9aca8' }).add(new T.LatheGeometry([[0, 8.85], [1.5, 8.85], [2.0, 9.05], [2.05, 9.22], [1.9, 9.32], [0, 9.32]].map(p => V2(...p)), 28), '#fff8ec'); for (let i = 0; i < 12; i++) b.add(new T.CapsuleGeometry(.05, .45, 3, 6), '#fff8ec', { p: [Math.cos(i / 12 * TAU) * 1.85, 9.6, Math.sin(i / 12 * TAU) * 1.85] }); b.add(new T.TorusGeometry(1.85, .075, 8, 28), '#fff8ec', { p: [0, 9.9, 0], r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 6; i++) b.cyl(.06, .06, 1.5, '#8fb5b0', { p: [Math.cos(i / 6 * TAU) * 1.05, 10.1, Math.sin(i / 6 * TAU) * 1.05] }, 6);
+  b.add(new T.LatheGeometry([[0, 10.8], [1.42, 10.8], [1.5, 10.95], [1.36, 11.35], [.9, 11.85], [.35, 12.1], [0, 12.14]].map(p => V2(...p)), 26), '#ef9c8c', { g: '#d9806f' }); sprout(b, [0, 12.05, 0], 1.7, '#a9cf84'); b.add(puff(arch(1.5, 2.3, .1), .4, .08), '#fffaf0', { p: [0, 1.5, 2.02] }).add(puff(arch(1.12, 1.98, .08), .5, .05), '#74aaa2', { p: [0, 1.4, 2.04] }).ball(.075, '#f0cf74', { p: [.36, 1.3, 2.32] }, 10).rbox(1.9, .3, 1, '#eadfd2', { p: [0, .42, 2.5] }, .12); for (const y of [4.35, 7.6]) b.add(new T.TorusGeometry(.33, .08, 8, 20), '#fffaf0', { p: [0, y, R(y) + .02] }).add(new T.CylinderGeometry(.31, .31, .1, 20), '#a9cfdb', { p: [0, y, R(y)], r: [Math.PI / 2, 0, 0] }); return b; }
 // ---------------------------------------------------------------- ground
-export function popPaths(dist) { // 道までの距離の表（64m四方、1目もり25cm、4mで打ち切り）
-  const n = 256, d = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = Math.min(255, dist(((i + .5) / n - .5) * 64, ((j + .5) / n - .5) * 64) / 4 * 255); const t = new T.DataTexture(d, n, n, T.RedFormat); t.magFilter = t.minFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+export function popPaths(dist) { // 道までの距離の表（128m四方、1目もり25cm、4mで打ち切り）
+  const n = 512, d = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = Math.min(255, dist(((i + .5) / n - .5) * 128, ((j + .5) / n - .5) * 128) / 4 * 255); const t = new T.DataTexture(d, n, n, T.RedFormat); t.magFilter = t.minFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 const g3 = h => { const c = new C(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join(',')})`; };
 export const POPG = `
 float leafD(vec2 q,float l,float w){float r=(l*l+w*w)/(2.*w);return length(vec2(abs(q.x)+r-w,q.y))-r;} // 葉の形。l: 半分の長さ, w: 半分の幅
-vec3 popGround(vec2 p,float px,out float k){
- float R=length(p);k=1.-smoothstep(${(POPR - 2).toFixed(1)},${(POPR + 2).toFixed(1)},R+(n2(p*.5)-.5)*3.);if(k<=0.)return vec3(0.);
- float aa=px*1.2+.004,pd=texture2D(popMap,p/64.+.5).r*4.+(n2(p*.7)-.5)*.22;
- float a=n2(p*.16),b=n2(p*.33+9.);vec3 g=mix(${g3('#86d05c')},${g3('#a5de68')},smoothstep(.44,.56,a));g=mix(g,${g3('#76c65a')},smoothstep(.60,.70,b)*.7);
+vec3 popGround(vec2 p,float px,float y,float up,out float k){
+ float R=length(p);k=1.;
+ float aa=px*1.2+.004,pd=texture2D(popMap,p/128.+.5).r*4.+(n2(p*.7)-.5)*.22;
+ float a=n2(p*.16),b=n2(p*.33+9.);vec3 g=mix(${g3('#93bf72')},${g3('#a6cb7e')},smoothstep(.44,.56,a));g=mix(g,${g3('#86b56e')},smoothstep(.60,.70,b)*.7);g=mix(g,${g3('#6fa46c')},(1.-smoothstep(9.,18.,length(p-vec2(-31.,-7.))+b*3.))*.75);
  {vec2 c=p/.92,i=floor(c),f=fract(c)-.5;float h=h2(i),an=h2(i+3.)*6.283;f+=(vec2(h2(i+5.),h2(i+8.))-.5)*.36;f*=.92;for(int s=0;s<2;s++){float t=an+(s==0?.55:-.55);vec2 q=vec2(f.x*cos(t)-f.y*sin(t),f.x*sin(t)+f.y*cos(t));q.y-=.11;g=mix(g,h>.5?g*1.34:g*.72,smoothstep(aa,-aa,leafD(q,.11,.045))*.8*step(.38,h2(i+1.)));}}
  vec3 s=mix(${g3('#f4dcae')},${g3('#f9e8c4')},smoothstep(.4,.62,n2(p*.8+4.)));{vec2 c=p/.62,i=floor(c),f=fract(c)-.5;float h=h2(i+2.);f+=(vec2(h2(i+4.),h2(i+6.))-.5)*.5;s=mix(s,h>.5?${g3('#e6c792')}:${g3('#fff3d8')},smoothstep(aa,-aa,(length(f*vec2(1.,1.35))-.10*h2(i+7.)-.04)*.62)*step(.55,h2(i+9.)));}
+ float mi=1.-smoothstep(9.5,10.3,length(p-vec2(26.,-26.))+(n2(p*.45)-.5)*3.);vec3 rk=mix(${g3('#cfc6cc')},${g3('#ddd4d2')},smoothstep(.4,.6,n2(p*.5)));{vec2 c=p/.8,i=floor(c),f=fract(c)-.5;f+=(vec2(h2(i+4.),h2(i+6.))-.5)*.4;rk=mix(rk,h2(i)>.5?${g3('#bdb2bc')}:${g3('#e8e0da')},smoothstep(aa,-aa,(length(f*vec2(1.,1.3))-.16*h2(i+7.)-.05)*.8)*step(.4,h2(i+9.)));}
+ g=mix(g,rk,mi);float cl=smoothstep(.80,.72,up)*step(.3,y);g=mix(g,mix(${g3('#c3b3a8')},${g3('#d8cabb')},smoothstep(.42,.58,fract(y*.7+n2(p*.4)*.5))),cl);
+ float sh=.72+(n2(p*.6)-.5)*.3;vec3 bs=mix(${g3('#e9d9b4')},${g3('#f1e5c8')},smoothstep(.4,.6,n2(p*.7)));bs=mix(${g3('#cdbb95')},bs,smoothstep(.02,.24,y+(n2(p*.9)-.5)*.1));g=mix(bs,g*mix(1.12,1.,smoothstep(0.,.12,y-sh)),smoothstep(-.02,.02,y-sh));
  float e=pd-1.62;vec3 c=mix(s*mix(.80,1.,smoothstep(0.,-.32,e)),g*mix(1.20,1.,smoothstep(.0,.22,e)),smoothstep(-aa,aa,e)); // 草のふちを明るく、道のきわを少し暗くして、ふっくら見せる
  float q=R-7.35;if(q<.5){ // 広場：角の丸い石を輪に並べ、葉っぱの輪をひとつ入れる
   float w=.7,rr=floor(R/w),nn=max(6.,floor(6.283*(rr+.5)*w/.98)),A=atan(p.y,p.x)/6.2832+.5+rr*.137,cc=fract(A)*nn,id=floor(cc);vec2 f=vec2((fract(cc)-.5)*6.2832*(rr+.5)*w/nn,(fract(R/w)-.5)*w),hs=vec2(3.1416*(rr+.5)*w/nn,w*.5)-.045;float sd=length(max(abs(f)-hs+.14,0.))-.14,h=h2(vec2(rr,id));
   vec3 st=h<.3?${g3('#f2cfae')}:h<.62?${g3('#fae6c8')}:h<.84?${g3('#ecc3b4')}:${g3('#dfd3c2')};vec3 pl=mix(${g3('#c9a686')},st*mix(.90,1.03,smoothstep(0.,-.16,sd)),smoothstep(aa,-aa,sd));
   if(R>2.76&&R<4.6){float n=22.,t=(atan(p.y,p.x)/6.2832+.5)*n,u=(fract(t)-.5)*6.2832*3.68/n;vec2 v=vec2(u,R-3.68);float tt=mod(floor(t),2.)*2.-1.;float an=.42*tt;v=vec2(v.x*cos(an)-v.y*sin(an),v.x*sin(an)+v.y*cos(an));float l=leafD(v,.62,.27);vec3 lc=tt>0.?${g3('#8fcf9c')}:${g3('#bbe09a')};vec3 bg=mix(${g3('#c9a686')},${g3('#fbecd2')},smoothstep(aa,-aa,abs(R-3.68)-.87));pl=mix(bg,lc,smoothstep(aa,-aa,l));pl=mix(pl,lc*1.25,smoothstep(aa,-aa,abs(v.x)-.018)*step(l,-.05));}
   float ed=smoothstep(aa,-aa,abs(q+.13)-.15);pl=mix(pl,${g3('#fdeed6')},ed);c=mix(c,pl,smoothstep(aa,-aa,q));}
- return max(vec3(0.),mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.22))*vec3(.56,.52,.50);}
+ return max(vec3(0.),mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.02))*vec3(.55,.53,.52);}
 `;
