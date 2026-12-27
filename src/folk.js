@@ -2,10 +2,15 @@
 import * as T from 'three';
 import raw from './people.bin';
 import { rng, ss } from './geo.js';
-const SLOT = ['skin', 'cheek', 'eye', 'white', 'hair', 'mouth', 'a', 'b', 'c', 'd', 'p', 'shoe', 'sole', 'hat', 'band', 'metal', 'brow'];
-const hl = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), HD = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + hl))), PT = HD.parts;
-const cutB = (o, n) => raw.slice(o, o + n).buffer; let at = 4 + hl; const POS = new Int16Array(cutB(at, HD.nv * 6)); at += HD.nv * 6; const IDX = new Uint16Array(cutB(at, HD.ni * 2)); at += HD.ni * 2; const NOR = new Int8Array(cutB(at, HD.nv * 3)); at += HD.nv * 3; const SLT = raw.slice(at, at + HD.nv);
-const [ROOT, BODY, HEAD, EYES, MOUTH, AL, FL, AR, FR, LL, SL, LR, SR] = Array.from({ length: 13 }, (_, i) => i), MM = 1.6 / 1018.7;
+const SLOT = ['skin', 'cheek', 'eye', 'white', 'hair', 'mouth', 'a', 'b', 'c', 'd', 'p', 'shoe', 'sole', 'hat', 'band', 'metal', 'brow', 'iris', 'pupil', 'gear', 'geart'];
+// 部品ファイルを読む。1つの部品は [頂点の始まり, 頂点数, 面の始まり, 面数, 遠くの面の始まり, 遠くの面数, 元データ]
+export function readParts(raw) {
+  const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), cut = l => { const b = raw.slice(at, at + l).buffer; at += l; return b; }; let at = 4 + n;
+  const D = { pos: new Int16Array(cut(h.nv * 6)), idx: new Uint16Array(cut(h.ni * 2)), nor: new Int8Array(cut(h.nv * 3)), slot: new Uint8Array(cut(h.nv)) }; for (const k in h.parts) h.parts[k].push(D); return h.parts;
+}
+export const PT = readParts(raw);
+export const MM = 1.6 / 1018.7;
+const [ROOT, BODY, HEAD, EYES, MOUTH, AL, FL, AR, FR, LL, SL, LR, SR] = Array.from({ length: 13 }, (_, i) => i);
 // 服ごとの、首・肩・腰の位置と、合わせる腕と脚 (mm)
 const BODIES = {
   tunic: { arm: 'a_long', legs: ['l_boot', 'l_trouser'] }, overall: { sh: [116, 575], neck: 648, arm: 'a_roll', legs: ['l_farm', 'l_boot'], hip: [62, 335] }, dress: { sh: [96, 560], arm: 'a_puff', legs: ['l_shoe'], hip: [58, 270], long: 1 }, child: { neck: 450, sh: [68, 392], hip: [46, 205], arm: 'a_child', legs: ['l_child'], kid: 1, long: 1 },
@@ -18,7 +23,7 @@ const EYEC = ['#2d3b36', '#4a2e25', '#2f4a6b', '#33291f', '#3d5a34', '#4b3a63'];
 // 服の配色 [主, 縁, 差し色, 革, ズボン, 靴]
 const CLOTH = [['#2f918b', '#f4e6c4', '#dd4b3e', '#7a4a2a', '#6a5542', '#8a5530'], ['#cf6b80', '#fbf0e6', '#f0b85a', '#a5662f', '#5a4a5c', '#7b3f34'], ['#7da453', '#f3ecc8', '#d98a3a', '#6b4326', '#4c6a99', '#6e5a3a'], ['#f2bf45', '#fff6df', '#4a90c9', '#8f5727', '#4a5a78', '#cf4a42'], ['#4c74b8', '#f1ead8', '#f0a94a', '#7a4a2a', '#3f4560', '#5a3b2a'], ['#d9683f', '#fbe9cf', '#3f7f86', '#6b4326', '#5b4a3e', '#4f3526'], ['#8a6cb8', '#f2e8f4', '#f3c95a', '#7a5136', '#4b4360', '#5a3b4a'], ['#b8473d', '#f6e6cc', '#4f7f5a', '#5f3d26', '#454a5c', '#4a2f24'], ['#e8dfc8', '#7f9bb0', '#c9566f', '#8f5727', '#7a6a55', '#6b4a32'], ['#5e9fb5', '#fdf6e6', '#e8705a', '#8a5a34', '#53617a', '#7a5a3c'], ['#3f5a4a', '#e6d7a8', '#c97b3a', '#5a3b24', '#5c5244', '#4a3626'], ['#e59aa8', '#fff4ea', '#6fa58a', '#a06a44', '#8a6a7c', '#a8574c'], ['#4a5468', '#d8cbb0', '#d8a13a', '#6b4a34', '#3a3f4c', '#3a2d28'], ['#a8c46a', '#fffbe6', '#e58a4a', '#80562f', '#6b5a48', '#7d5233']];
 const lin = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
-const lighten = (h, k) => '#' + new T.Color(h).lerp(new T.Color(k < 0 ? '#201820' : '#ffffff'), Math.abs(k)).getHexString();
+export const lighten = (h, k) => '#' + new T.Color(h).lerp(new T.Color(k < 0 ? '#201820' : '#ffffff'), Math.abs(k)).getHexString();
 // 名簿の1人から見た目を決める。同じ人はいつも同じ姿になる
 const used = new Set();
 export function lookOf(r) {
@@ -52,8 +57,12 @@ function buildGeo(L) {
   const ey = G.sh[1] + G.el[1], ky = G.hip[1] + G.knee, bend = (A, y0, e) => y => { const t = ss(y0 + e, y0 - e, y); return [[A, 1 - t], [A + 1, t]]; };
   const armS = 1;
   for (const [s, A] of [[1, AL], [-1, AR]]) add(L.arm, (x, y, z) => [s * (G.sh[0] + x * armS), G.sh[1] + y * armS, z * armS], s < 0, bend(A, ey, 28 * G.k)); for (const [s, A] of [[1, LL], [-1, LR]]) add(L.leg, (x, y, z) => [s * (G.hip[0] + x), G.hip[1] + y * legK(L, G), z], s < 0, bend(A, ky, 30 * G.k));
-  let nv = 0, hi = 0, lo = 0; for (const [p] of jobs) { nv += p[1]; hi += p[3]; lo += p[5]; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new (nv > 65535 ? Uint32Array : Uint16Array)(hi + lo), pal = SLOT.map(k => lin(L.c[k]).map(v => Math.round(Math.sqrt(v) * 255)));
-  let v = 0, a = 0, b = hi; for (const [p, f, flip, w] of jobs) { const [v0, n, i0, ni, j0, nj] = p; for (let i = 0; i < n; i++) { const s = v0 + i, d = v + i, q = f(POS[s * 3] / 10, POS[s * 3 + 1] / 10, POS[s * 3 + 2] / 10); P[d * 3] = q[0] * S; P[d * 3 + 1] = q[1] * S; P[d * 3 + 2] = q[2] * S; N[d * 4] = flip ? -NOR[s * 3] : NOR[s * 3]; N[d * 4 + 1] = NOR[s * 3 + 1]; N[d * 4 + 2] = NOR[s * 3 + 2]; const c = pal[SLT[s]]; C[d * 4] = c[0]; C[d * 4 + 1] = c[1]; C[d * 4 + 2] = c[2]; C[d * 4 + 3] = 255; const r = w(q[1]); J[d * 4] = r[0][0]; W[d * 4] = Math.round(r[0][1] * 255); if (r[1]) { J[d * 4 + 1] = r[1][0]; W[d * 4 + 1] = 255 - W[d * 4]; } }
+  return assemble(jobs, L.c, S);
+}
+// 部品をひとつの形にまとめる。jobs = [部品, 位置の関数, 左右反転, 骨の重み (y, x, z), 色の差しかえ]
+export function assemble(jobs, colors, S) {
+  let nv = 0, hi = 0, lo = 0; for (const [p] of jobs) { nv += p[1]; hi += p[3]; lo += p[5]; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new (nv > 65535 ? Uint32Array : Uint16Array)(hi + lo), palOf = c => SLOT.map(k => lin(c[k] || '#ffffff').map(v => Math.round(Math.sqrt(v) * 255))), base = palOf(colors);
+  let v = 0, a = 0, b = hi; for (const [p, f, flip, w, own] of jobs) { const [v0, n, i0, ni, j0, nj, { pos: POS, idx: IDX, nor: NOR, slot: SLT }] = p, pal = own ? palOf({ ...colors, ...own }) : base; for (let i = 0; i < n; i++) { const s = v0 + i, d = v + i, q = f(POS[s * 3] / 10, POS[s * 3 + 1] / 10, POS[s * 3 + 2] / 10); P[d * 3] = q[0] * S; P[d * 3 + 1] = q[1] * S; P[d * 3 + 2] = q[2] * S; N[d * 4] = flip ? -NOR[s * 3] : NOR[s * 3]; N[d * 4 + 1] = NOR[s * 3 + 1]; N[d * 4 + 2] = NOR[s * 3 + 2]; const c = pal[SLT[s]]; C[d * 4] = c[0]; C[d * 4 + 1] = c[1]; C[d * 4 + 2] = c[2]; C[d * 4 + 3] = 255; const r = w(q[1], q[0], q[2]); J[d * 4] = r[0][0]; W[d * 4] = Math.round(r[0][1] * 255); let left = 255 - W[d * 4]; for (let k = 1; k < r.length; k++) { J[d * 4 + k] = r[k][0]; left -= W[d * 4 + k] = k === r.length - 1 ? left : Math.min(left, Math.round(r[k][1] * 255)); } }
     const put = (o, m, t) => { for (let i = 0; i < m; i += 3) { I[t + i] = IDX[o + i] + v; I[t + i + 1] = IDX[o + i + (flip ? 2 : 1)] + v; I[t + i + 2] = IDX[o + i + (flip ? 1 : 2)] + v; } }; put(i0, ni, a); put(j0, nj, b); a += ni; b += nj; v += n; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); g.userData.lod = [[0, hi], [hi, lo]]; return g;
 }

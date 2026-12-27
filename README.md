@@ -7,6 +7,7 @@
 - `src/` ゲーム本体
   - `people.js` / `face.js` 人物、`chars.js` もや・帽子・道具、`world.js` 島、`mainland.js` 大陸、`arch.js` 建物、`geo.js` 形状の共通部品、`dex.js` 図鑑
   - `residents.js` 住人200人の名前・仕事・せりふ・見た目の指定、`folk.js` 住人の組み立てと動き、`people.bin` 住人の部品80種（`tools/people/` で作り直せる）
+  - `hero.js` 主人公の組み立てと表情、`hero.bin` 主人公の部品22種（`tools/people/gen-hero.mjs`）。動きは `people.js` の `Char` を使う
   - `monsters.js` モンスター50種類の名前・すみか・強さ・図鑑の文と動き、`monsters/*.glb` 姿（1種類1ファイル。ビルドすると `mon/` に分かれて入り、近づいたときだけ読み込む）、`monsters/sheet.webp` 図鑑の絵（`node tools/monsters/sheet.mjs` で作り直せる）
   - `real.js` 質感・空・水・地面・草木、`far.js` 海の向こうの山と街、`tex.js` 素材画像（`node tools/bake_tex.mjs` で作り直せる。すべて自作で、外部の画像は使っていない）
 - `android/` Android アプリの外側
@@ -22,6 +23,12 @@ node build.mjs www      # ブラウザ用。www/index.html を開く
 APK は Windows なら `apk.ps1`、Linux なら `apk.sh` で作ります。署名鍵 `android/kotonoha.jks` はリポジトリに含めていません。インストール済みのアプリを上書き更新するには、同じ鍵を `android/` に置き、そのパスワードを1行で書いた `android/keystore.pass` を作ってください（どちらもリポジトリには入りません）。
 
 ## 変更履歴
+
+### 5.3
+
+- 主人公を住人と同じ絵本風の新しいモデルに変更。背は大人の住人より頭半分ほど高く、頭身は住人より少し高い（約3.5頭身）
+- 体つき、髪型、髪・目・服・肌の色、帽子、防具、盾、道具は、これまでどおり選んで見た目に反映される
+- 「はじめから」の初期の色を、茶色の髪と青緑の服に変更（いまの記録の色は変わらない）
 
 ### 5.2
 
