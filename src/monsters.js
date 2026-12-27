@@ -69,8 +69,9 @@ const cache = {}, wait = {}, bin = window.MONBIN = {}, CLIP = { atk: 'attack', h
 const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; };
 const load = id => new Promise((ok, no) => { const s = document.createElement('script'); s.src = `mon/${id}.js`; s.onload = () => { s.remove(); const b = bin[id]; delete bin[id]; b ? ok(b) : no(new Error('empty ' + id)); }; s.onerror = () => { s.remove(); no(new Error('no model ' + id)); }; document.head.append(s); });
 // 読み終わっていれば姿を返す。まだなら読み込みを始めて null を返す
-export function monster(id) {
-  if (cache[id]) return cache[id].fresh(); wait[id] ||= load(id).then(b => new GLTFLoader().parseAsync(gunzipSync(bytes(b)).buffer, '')).then(g => { cache[id] = new Monster(id, g); }).catch(e => console.error(e)); return null;
+// sc を渡すと、島のぬし用の大きな姿を別に作る
+export function monster(id, sc) {
+  const key = sc ? id + '*' : id; if (cache[key]) return cache[key].fresh(); wait[key] ||= load(id).then(b => new GLTFLoader().parseAsync(gunzipSync(bytes(b)).buffer, '')).then(g => { const m = cache[key] = new Monster(id, g); if (sc) { m.mon = null; m.root.scale.setScalar(sc); m.slow = .6; } }).catch(e => console.error(e)); return null;
 }
 // 戦いの中では「もや」(chars.js の Moya) と同じように扱う
 class Monster {
@@ -85,6 +86,6 @@ class Monster {
   shade(on) { for (const m of this.mesh) m.castShadow = on; }
   update(dt) {
     if (this.act) { this.actT += dt; if (this.act === 'die') this.m.scale.setScalar(Math.max(.001, 1 - Math.max(0, this.actT - 1) * 2.4)); else if (this.actT > this.now.getClip().duration) this.act = null; }
-    if (!this.act) this.clip(this.hop ? 'move' : 'idle', .2); this.mix.update(dt);
+    if (!this.act) this.clip(this.hop ? 'move' : 'idle', .2); this.mix.update(dt * (this.act ? 1 : this.slow || 1));
   }
 }
