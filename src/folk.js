@@ -1,0 +1,84 @@
+// 絵本風の住人。部品 (people.bin) を組み合わせて、1人につき描画1回のモデルを作る。
+import * as T from 'three';
+import raw from './people.bin';
+import { rng, ss } from './geo.js';
+const SLOT = ['skin', 'cheek', 'eye', 'white', 'hair', 'mouth', 'a', 'b', 'c', 'd', 'p', 'shoe', 'sole', 'hat', 'band', 'metal', 'brow'];
+const hl = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), HD = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + hl))), PT = HD.parts;
+const cutB = (o, n) => raw.slice(o, o + n).buffer; let at = 4 + hl; const POS = new Int16Array(cutB(at, HD.nv * 6)); at += HD.nv * 6; const IDX = new Uint16Array(cutB(at, HD.ni * 2)); at += HD.ni * 2; const NOR = new Int8Array(cutB(at, HD.nv * 3)); at += HD.nv * 3; const SLT = raw.slice(at, at + HD.nv);
+const [ROOT, BODY, HEAD, EYES, MOUTH, AL, FL, AR, FR, LL, SL, LR, SR] = Array.from({ length: 13 }, (_, i) => i), MM = 1.6 / 1018.7;
+// 服ごとの、首・肩・腰の位置と、合わせる腕と脚 (mm)
+const BODIES = {
+  tunic: { arm: 'a_long', legs: ['l_boot', 'l_trouser'] }, overall: { sh: [116, 575], neck: 648, arm: 'a_roll', legs: ['l_farm', 'l_boot'], hip: [62, 335] }, dress: { sh: [96, 560], arm: 'a_puff', legs: ['l_shoe'], hip: [58, 270], long: 1 }, child: { neck: 450, sh: [68, 392], hip: [46, 205], arm: 'a_child', legs: ['l_child'], kid: 1, long: 1 },
+  sweater: { sh: [96, 572], arm: 'a_long', legs: ['l_trouser', 'l_boot'] }, vest: { arm: 'a_long', legs: ['l_trouser', 'l_boot'] }, robe: { arm: 'a_wide', legs: ['l_trouser'], long: 2 }, coat: { sh: [98, 572], arm: 'a_long', legs: ['l_trouser', 'l_boot'], long: 1 }, skirt: { arm: 'a_puff', legs: ['l_sock', 'l_shoe'], long: 1, bodyB: 1 }, yukata: { arm: 'a_wide', legs: ['l_geta'], long: 2 }, tee: { arm: 'a_tee', legs: ['l_short', 'l_trouser'] }, jacket: { sh: [98, 572], arm: 'a_long', legs: ['l_trouser', 'l_boot'] },
+};
+const TALL = new Set(['spiky', 'afro', 'buns', 'topknot', 'curly', 'quiff']), FULL = new Set(['chef', 'straw', 'beret', 'knit', 'cap', 'captain', 'bandana', 'sun', 'bowler', 'helmet']);
+const SKIN = [['#f9d9be', '#f3a08f'], ['#f6cfae', '#f0a08c'], ['#eebf98', '#e2917a'], ['#dba67a', '#cf7f66'], ['#b97f57', '#a9604a'], ['#94603f', '#8a4a3a'], ['#6f4630', '#7a3d33']];
+const HAIRC = ['#8a4f2a', '#5b3423', '#33262a', '#2a2c3a', '#c98a3c', '#e6b657', '#b5482a', '#a8683c', '#74503a', '#d99a6a'], GREY = ['#d9d5d2', '#b9b4b3', '#efece6', '#a39c9a'];
+const EYEC = ['#2d3b36', '#4a2e25', '#2f4a6b', '#33291f', '#3d5a34', '#4b3a63'];
+// 服の配色 [主, 縁, 差し色, 革, ズボン, 靴]
+const CLOTH = [['#2f918b', '#f4e6c4', '#dd4b3e', '#7a4a2a', '#6a5542', '#8a5530'], ['#cf6b80', '#fbf0e6', '#f0b85a', '#a5662f', '#5a4a5c', '#7b3f34'], ['#7da453', '#f3ecc8', '#d98a3a', '#6b4326', '#4c6a99', '#6e5a3a'], ['#f2bf45', '#fff6df', '#4a90c9', '#8f5727', '#4a5a78', '#cf4a42'], ['#4c74b8', '#f1ead8', '#f0a94a', '#7a4a2a', '#3f4560', '#5a3b2a'], ['#d9683f', '#fbe9cf', '#3f7f86', '#6b4326', '#5b4a3e', '#4f3526'], ['#8a6cb8', '#f2e8f4', '#f3c95a', '#7a5136', '#4b4360', '#5a3b4a'], ['#b8473d', '#f6e6cc', '#4f7f5a', '#5f3d26', '#454a5c', '#4a2f24'], ['#e8dfc8', '#7f9bb0', '#c9566f', '#8f5727', '#7a6a55', '#6b4a32'], ['#5e9fb5', '#fdf6e6', '#e8705a', '#8a5a34', '#53617a', '#7a5a3c'], ['#3f5a4a', '#e6d7a8', '#c97b3a', '#5a3b24', '#5c5244', '#4a3626'], ['#e59aa8', '#fff4ea', '#6fa58a', '#a06a44', '#8a6a7c', '#a8574c'], ['#4a5468', '#d8cbb0', '#d8a13a', '#6b4a34', '#3a3f4c', '#3a2d28'], ['#a8c46a', '#fffbe6', '#e58a4a', '#80562f', '#6b5a48', '#7d5233']];
+const lin = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
+const lighten = (h, k) => '#' + new T.Color(h).lerp(new T.Color(k < 0 ? '#201820' : '#ffffff'), Math.abs(k)).getHexString();
+// 名簿の1人から見た目を決める。同じ人はいつも同じ姿になる
+const used = new Set();
+export function lookOf(r) {
+  if (r.look) return r.look; const n = +r.id.slice(1);
+  for (let tr = 0; ; tr++) {
+    const q = rng(n * 977 + 13 + tr * 7919), pick = a => a[Math.min(a.length - 1, q() * a.length | 0)], { o, age } = r, kid = age === 'b' || age === 'g', old = age === 'M' || age === 'F', fem = age === 'f' || age === 'g' || age === 'F', B = BODIES[o.body], sk = pick(SKIN), cl = CLOTH[(n * 5 + (tr * 3)) % CLOTH.length], full = FULL.has(o.hat);
+    let hair = o.hair || pick(age === 'F' ? ['part', 'bob', 'wavy', 'buns'] : age === 'M' ? ['bald', 'side', 'buzz', 'bowl'] : age === 'g' ? ['braids', 'tails', 'bob', 'buns', 'pony', 'sidebraid'] : age === 'b' ? ['spiky', 'bowl', 'side', 'curly', 'quiff', 'buzz'] : age === 'f' ? ['part', 'bob', 'long', 'pony', 'wavy', 'sidebraid', 'buns', 'curly', 'braids'] : ['spiky', 'side', 'buzz', 'quiff', 'curly', 'bowl', 'afro', 'topknot']);
+    if (full && TALL.has(hair)) hair = fem ? pick(['bob', 'long', 'braids', 'wavy']) : pick(['side', 'buzz', 'bowl']);
+    if (r.en === 'Maisie') return r.look = { ...lookOf(RESIDENTS_BY.Mabel), hat: 'flower', c: { ...lookOf(RESIDENTS_BY.Mabel).c, a: '#e59aa8' } };
+    const hc = old ? pick(GREY) : pick(HAIRC), beard = o.beard || (age === 'M' && q() < .35 ? pick(['stache', 'goatee']) : age === 'm' && q() < .12 ? pick(['stache', 'goatee', 'beard']) : null), hatC = pick([cl[0], cl[2], '#f7efe0', '#c94f45', '#4a6a99', '#5a8a5a', '#d9a441']);
+    const L = { body: o.body, arm: B.arm, leg: pick(kid && !B.kid && !B.long ? ['l_short', ...B.legs] : B.legs), hair, hat: o.hat || (fem && q() < .12 && !TALL.has(hair) ? 'bow' : q() < .05 ? 'leaf' : null), beard, glasses: !!o.glasses || (old && q() < .2), eyes: old && q() < .45 ? 'eyes2' : 'eyes', lash: fem && !kid && q() < .75, mouth: pick(['mouth', 'mouth', 'mouth', 'mouth2', 'mouth3']), brow: fem || kid ? 'brows' : pick(['brows', 'brow2']), freckle: q() < (kid ? .35 : .1), acc: o.acc,
+      h: (kid ? (B.kid ? .95 : .73) + q() * .11 : (old ? .92 : fem ? .95 : 1) + q() * .13), w: kid ? .98 + q() * .1 : .9 + q() * (old || !fem ? .32 : .22), hd: kid ? (B.kid ? 1 : 1.2) : .94 + q() * .09, stoop: old ? .05 + q() * .1 : 0, ew: .86 + q() * .26, eh: .8 + q() * .28, eyU: (q() - .5) * 8, kid, old,
+      c: { skin: sk[0], cheek: sk[1], eye: pick(EYEC), white: '#ffffff', hair: hc, mouth: '#a8433c', a: cl[0], b: cl[1], c: cl[2], d: cl[3], p: cl[4], shoe: cl[5], sole: lighten(cl[5], -.45), hat: hatC, band: hatC === cl[2] ? cl[1] : cl[2], metal: '#e8b84a', brow: old ? lighten(hc, -.35) : lighten(hc, -.25) } };
+    const c = L.c; if (o.hat === 'chef') { c.hat = '#fbf4e6'; c.band = cl[0]; } if (o.hat === 'straw' || o.hat === 'sun') { c.hat = o.hat === 'sun' ? pick(['#f3dfa8', '#f7f0de', '#e9c46a']) : '#e9c46a'; } if (o.hat === 'helmet') { c.hat = pick(['#e8b13a', '#d8d4c8', '#d9683f']); } if (o.hat === 'leaf' || L.hat === 'leaf') c.band = '#7cc04b'; if (o.hat === 'flower') { c.hat = pick(['#ffffff', '#f7a9b8', '#f6d45a', '#c9a4e8']); c.band = '#6fa84f'; } if (o.hat === 'captain') { c.hat = '#f7f2e4'; c.band = '#34466b'; } if (L.hat === 'bow') c.hat = cl[2];
+    if (o.glasses || L.glasses) c.metal = pick(['#e8b84a', '#4a3a34', '#7a8a96']); if (/doctor|scientist|veterinarian|chef$|nurse/.test(r.job)) { c.a = '#f7f4ec'; c.b = cl[2]; if (o.body === 'coat') c.b = '#c9c4b8'; } if (o.body === 'dress' && /florist|teacher|singer|countess/.test(r.job)) c.b = lighten(cl[2], .55); if (o.body === 'overall') c.p = pick(['#4c6a99', '#6a5542', '#57745c', '#7a4d55', '#3f4e6e']);
+    const key = [L.body, L.hair, L.hat, L.beard, c.a, c.hair, c.skin].join(); if (used.has(key) && tr < 20) continue; used.add(key); return r.look = L;
+  }
+}
+const RESIDENTS_BY = {}; export const enroll = list => list.forEach(r => { RESIDENTS_BY[r.en] = r; });
+export const folkMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0 });
+folkMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vColor.rgb;').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.)*.22;\n#include <opaque_fragment>'); };
+function rig(L) { const B = BODIES[L.body], sh = B.sh || [94, 572], hip = B.hip || [56, 335], neck = B.neck || 640, w = L.w, k = B.kid ? .76 : 1; return { sh: [sh[0] * w, sh[1]], hip: [hip[0] * w, hip[1]], neck, el: [45 * k, -105 * k], knee: hip[1] > 300 ? -175 : hip[1] > 220 ? -130 : -90, k, hd: L.hd * (B.kid ? 1.02 : 1) }; }
+function buildGeo(L) {
+  const G = rig(L), S = L.h * MM, hd = G.hd, jobs = [], add = (n, f, flip, w) => { if (!PT[n]) throw new Error('no part ' + n); jobs.push([PT[n], f, flip, w]); };
+  const inBody = (x, y, z) => [x * L.w, y, z * L.w], inHead = (x, y, z) => [x * hd, G.neck + y * hd, z * hd], eyeAt = (x, y, z) => { const cx = x > 0 ? 63 : -63; return inHead(cx + (x - cx) * L.ew, 136 + L.eyU + (y - 136) * L.eh, z + (L.eh > 1 ? 1 : 0)); };
+  const underHat = (x, y, z) => { const k = ss(196, 246, y); if (k) { const r = Math.hypot(x / 171, (y - 166) / 156, (z + 14) / 157); if (r > 1) { x += (x / r - x) * k; y += ((y - 166) / r + 166 - y) * k; z += ((z + 14) / r - 14 - z) * k; } } return inHead(x, y, z); }; // 帽子から髪がはみ出さないように
+  add('b_' + L.body, inBody, 0, () => [[BODY, 1]]); for (const a of L.acc) add('x_' + a, BODIES[L.body].kid ? (x, y, z) => inBody(x * .74, y * .703, z * .8) : a === 'satchel' && L.body !== 'tunic' ? (x, y, z) => inBody(x * 1.07, y, z * 1.09) : inBody, 0, () => [[BODY, 1]]);
+  const H1 = () => [[HEAD, 1]]; add('skull', inHead, 0, H1); add('cheeks', inHead, 0, H1); add(L.brow, inHead, 0, H1); if (L.freckle) add('freckle', inHead, 0, H1);
+  add(L.eyes, L.eyes === 'eyes' ? eyeAt : inHead, 0, () => [[EYES, 1]]); if (L.lash && L.eyes === 'eyes') add('lash', eyeAt, 0, () => [[EYES, 1]]); if (L.beard !== 'beard' && L.beard !== 'longbeard') add(L.mouth, inHead, 0, () => [[MOUTH, 1]]);
+  if (L.beard) add(L.beard, inHead, 0, H1); if (L.glasses) add('glasses', inHead, 0, H1); add('h_' + L.hair, FULL.has(L.hat) ? underHat : inHead, 0, H1); if (L.hair === 'braids') add('braidtie', inHead, 0, H1); if (L.hair === 'tails') add('tailtie', inHead, 0, H1); if (L.hat) add('t_' + L.hat, inHead, 0, H1);
+  const ey = G.sh[1] + G.el[1], ky = G.hip[1] + G.knee, bend = (A, y0, e) => y => { const t = ss(y0 + e, y0 - e, y); return [[A, 1 - t], [A + 1, t]]; };
+  const armS = 1;
+  for (const [s, A] of [[1, AL], [-1, AR]]) add(L.arm, (x, y, z) => [s * (G.sh[0] + x * armS), G.sh[1] + y * armS, z * armS], s < 0, bend(A, ey, 28 * G.k)); for (const [s, A] of [[1, LL], [-1, LR]]) add(L.leg, (x, y, z) => [s * (G.hip[0] + x), G.hip[1] + y * legK(L, G), z], s < 0, bend(A, ky, 30 * G.k));
+  let nv = 0, hi = 0, lo = 0; for (const [p] of jobs) { nv += p[1]; hi += p[3]; lo += p[5]; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new (nv > 65535 ? Uint32Array : Uint16Array)(hi + lo), pal = SLOT.map(k => lin(L.c[k]).map(v => Math.round(Math.sqrt(v) * 255)));
+  let v = 0, a = 0, b = hi; for (const [p, f, flip, w] of jobs) { const [v0, n, i0, ni, j0, nj] = p; for (let i = 0; i < n; i++) { const s = v0 + i, d = v + i, q = f(POS[s * 3] / 10, POS[s * 3 + 1] / 10, POS[s * 3 + 2] / 10); P[d * 3] = q[0] * S; P[d * 3 + 1] = q[1] * S; P[d * 3 + 2] = q[2] * S; N[d * 4] = flip ? -NOR[s * 3] : NOR[s * 3]; N[d * 4 + 1] = NOR[s * 3 + 1]; N[d * 4 + 2] = NOR[s * 3 + 2]; const c = pal[SLT[s]]; C[d * 4] = c[0]; C[d * 4 + 1] = c[1]; C[d * 4 + 2] = c[2]; C[d * 4 + 3] = 255; const r = w(q[1]); J[d * 4] = r[0][0]; W[d * 4] = Math.round(r[0][1] * 255); if (r[1]) { J[d * 4 + 1] = r[1][0]; W[d * 4 + 1] = 255 - W[d * 4]; } }
+    const put = (o, m, t) => { for (let i = 0; i < m; i += 3) { I[t + i] = IDX[o + i] + v; I[t + i + 1] = IDX[o + i + (flip ? 2 : 1)] + v; I[t + i + 2] = IDX[o + i + (flip ? 1 : 2)] + v; } }; put(i0, ni, a); put(j0, nj, b); a += ni; b += nj; v += n; }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); g.userData.lod = [[0, hi], [hi, lo]]; return g;
+}
+const legK = (L, G) => { const ref = L.leg === 'l_shoe' ? 270 : L.leg === 'l_child' ? 205 : 335; return G.hip[1] / ref; };
+export class Folk {
+  constructor(r) {
+    const L = this.look = lookOf(r), G = this.rig = rig(L), S = L.h * MM; this.o = { h: L.h * (L.kid ? .8 : .92) }; this.res = r; this.root = new T.Group(); this.t = Math.random() * 9; this.speed = 0; this.act = null; this.actT = 0; this.em = null; this.emT = 0; this.blink = 1 + Math.random() * 4; this.ph = Math.random() * 6; this.talking = false;
+    const w = [[0, 0, 0, -1], [0, G.hip[1], 0, 0], [0, G.neck, 0, 1], [0, G.neck + (136 + L.eyU) * G.hd, 135 * G.hd, 2], [0, G.neck + 84 * G.hd, 150 * G.hd, 2]]; for (const s of [1, -1]) { const k = w.length; w.push([s * G.sh[0], G.sh[1], 0, 1], [s * (G.sh[0] + G.el[0]), G.sh[1] + G.el[1], 0, k]); } for (const s of [1, -1]) { const k = w.length; w.push([s * G.hip[0], G.hip[1], 0, 0], [s * G.hip[0], G.hip[1] + G.knee, 0, k]); }
+    const B = this.b = w.map(() => new T.Bone()); w.forEach((q, i) => { const p = q[3] < 0 ? [0, 0, 0] : w[q[3]]; B[i].position.set((q[0] - p[0]) * S, (q[1] - p[1]) * S, (q[2] - p[2]) * S); if (q[3] >= 0) B[q[3]].add(B[i]); }); this.root.add(B[0]); this.root.updateMatrixWorld(true); this.y0 = B[BODY].position.y; this.S = S;
+    const m = this.bind = new T.SkinnedMesh(buildGeo(L), folkMat); this.skel = new T.Skeleton(B); m.bind(this.skel, new T.Matrix4()); m.boundingSphere = new T.Sphere(new T.Vector3(0, .85, 0), 1.5); m.boundingBox = new T.Box3(new T.Vector3(-1, 0, -1), new T.Vector3(1, 2, 1)); m.castShadow = true; this.root.add(m); this.ol = { visible: false }; this.face = { lod: near => this.lod(near) }; this.lod(true);
+  }
+  lod(near) { const k = near ? 0 : 1; if (this.lk === k) return; this.lk = k; const [a, n] = this.bind.geometry.userData.lod[k]; this.bind.geometry.setDrawRange(a, n); }
+  play(a) { if (a === 'wave' || a === 'joy') { this.act = a; this.actT = 0; } }
+  emote(e, t = 1.5) { this.em = e; this.emT = t; }
+  tool() { }
+  update(dt) {
+    this.t += dt; const L = this.look, B = this.b, t = this.t, w = Math.min(1, this.speed / 1.2), D = BODIES[L.body], sk = D.long === 2 ? .42 : D.long ? .72 : 1, k = Math.min(1, dt * 12), go = (b, ax, v) => { const r = B[b].rotation; r[ax] += (v - r[ax]) * k; };
+    this.ph += dt * (L.kid ? 9 : L.old ? 5.4 : 7) * w; const s = Math.sin(this.ph), c = Math.cos(this.ph), br = Math.sin(t * 1.8);
+    let bx = L.stoop + w * .05, by = w * (.016 * Math.abs(c) - .008) * (L.kid ? 1.8 : 1), byw = s * .1 * w, bz = c * .04 * w + Math.sin(t * .8) * .018 * (1 - w), hx = -L.stoop * .7 + br * .02, hy = Math.sin(t * .37) * .16 * (1 - w) - byw * .8, hz = 0, aL = s * .55 * w + br * .02, aR = -aL, zL = .07, zR = -.07, eL = -.12 - w * .16, eR = eL, fz = 0, mo = 1, ey = 1;
+    if (this.talking) { const q = .5 - .5 * Math.cos(t * 2.4); aR = -(.25 + .45 * q); eR = -(.2 + .9 * q); zR = -.14; aL = -.12 * q; hx += Math.sin(t * 6) * .04; hz = Math.sin(t * 2.1) * .05; mo = 1 + .8 * Math.abs(Math.sin(t * 9)) + .4 * Math.sin(t * 5.3); }
+    if (this.act) { const a = this.actT += dt; if (this.act === 'wave') { const q = ss(0, .3, a) * (1 - ss(1.5, 1.9, a)); aR = -.24 * q; zR = -.07 - (L.kid ? 1.5 : 1.7) * q; eR = 0; fz = (-.33 + .38 * Math.sin(a * 11)) * q; hz = -.11 * q; mo = 1 + .8 * q; if (a > 1.9) this.act = null; } else { const j = Math.abs(Math.sin(a * 6.4)); by = j * .13; zL = 2; zR = -2; aL = aR = -.2; mo = 2; if (a > 1.4) this.act = null; } }
+    if (this.emT > 0) { this.emT -= dt; const e = this.em; if (e === 'happy') mo = Math.max(mo, 1.6); if (e === 'wow') { ey = 1.12; mo = Math.max(mo, 1.9); } if (e === 'sad') { ey = .78; hx += .12; } if (e === 'angry') ey = .72; }
+    if ((this.blink -= dt) < 0) { ey = L.eyes === 'eyes' ? .08 : 1; if (this.blink < -.11) this.blink = 1.6 + Math.random() * 3.6; }
+    go(BODY, 'x', bx); go(BODY, 'y', byw); go(BODY, 'z', bz); B[BODY].position.y = this.y0 + by; go(HEAD, 'x', hx); go(HEAD, 'y', hy); go(HEAD, 'z', hz); go(AL, 'x', aL); go(AR, 'x', aR); go(AL, 'z', zL); go(AR, 'z', zR); go(FL, 'x', eL); go(FR, 'x', eR); go(FR, 'z', fz);
+    go(LL, 'x', -s * .47 * w * sk); go(LR, 'x', s * .47 * w * sk); go(SL, 'x', .66 * w * sk * Math.max(0, c)); go(SR, 'x', .66 * w * sk * Math.max(0, -c)); B[EYES].scale.y = ey; const ms = B[MOUTH].scale; ms.y += (mo - ms.y) * Math.min(1, dt * 22); ms.x = 1 - (ms.y - 1) * .12;
+  }
+  dispose() { this.bind.geometry.dispose(); this.skel.dispose(); }
+}
