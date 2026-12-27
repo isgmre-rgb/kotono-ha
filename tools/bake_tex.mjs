@@ -1,0 +1,6 @@
+// node tools/bake_tex.mjs [preview folder]   ->  src/tex.js
+import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path'; import os from 'os'; import { pathToFileURL } from 'url';
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tex-')); fs.copyFileSync('tools/texpage.js', path.join(dir, 't.js')); fs.writeFileSync(path.join(dir, 'i.html'), '<body><script src="t.js"></script>');
+const b = await chromium.launch({ ...(process.platform === 'win32' ? { executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' } : { channel: 'chrome' }), args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] }); const p = await b.newPage(); await p.goto(pathToFileURL(path.join(dir, 'i.html')).href, { timeout: 180000 }); await p.waitForFunction('window.DONE', null, { timeout: 180000 }); const d = await p.evaluate('DONE'); if (d !== 1) { console.error(d); process.exit(1); }
+const o = await p.evaluate('OUT'); await b.close(); fs.rmSync(dir, { recursive: true }); fs.writeFileSync('src/tex.js', 'window.TEX=' + JSON.stringify(o) + ';'); for (const k in o) console.log(k, (o[k].length / 1024 | 0) + 'KB');
+if (process.argv[2]) { fs.mkdirSync(process.argv[2], { recursive: true }); for (const k in o) fs.writeFileSync(path.join(process.argv[2], k + '.webp'), Buffer.from(o[k].split(',')[1], 'base64')); }

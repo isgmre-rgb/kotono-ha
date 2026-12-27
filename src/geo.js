@@ -1,37 +1,9 @@
 import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-export const time = { value: 0 };
-const gd = new Uint8Array([120, 120, 175, 215, 255, 255]);
-export const ramp = new T.DataTexture(gd, 6, 1, T.RedFormat);
-ramp.minFilter = ramp.magFilter = T.LinearFilter; ramp.needsUpdate = true;
-export function toon(o = {}, sway = 0, rim = .22) {
-  const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o });
-  m.onBeforeCompile = s => {
-    s.uniforms.uT = time;
-    if (sway) s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      #ifdef USE_INSTANCING
-        vec3 wp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
-      #else
-        vec3 wp=(modelMatrix*vec4(position,1.)).xyz;
-      #endif
-      float sw=${sway.toFixed(3)}*max(0.,position.y);
-      transformed.x+=sin(uT*1.7+wp.x*.45+wp.z*.35)*sw; transformed.z+=cos(uT*1.3+wp.x*.3)*sw*.6;`);
-    if (rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
-      float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-      outgoingLight+=diffuseColor.rgb*rm*${rim.toFixed(2)};
-      #include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => 'toon' + sway + '_' + rim;
-  return m;
-}
-export const M = { prop: toon(), leaf: toon({}, .018), grass: toon({ side: T.DoubleSide }, .16, 0), char: toon({}, 0, .3) };
-export function outlineMat(w = .012, color = 0x3a2a3f) {
-  const m = new T.MeshBasicMaterial({ color, side: T.BackSide });
-  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position+normalize(normal)*${w.toFixed(4)};`)
-      .replace('#include <common>', '#include <common>\n'); };
-  m.customProgramCacheKey = () => 'ol' + w; m.defines = { USE_OL: 1 };
-  return m;
-}
+import { real, leafMat, bladeMat, grade, matId, time } from './real.js'; export { time };
+export const toon = (o = {}, sway = 0, rim = 0) => real(o, sway, rim > .5 ? .5 : 0);
+export const M = { prop: real(), leaf: leafMat(), grass: bladeMat(), char: real({ roughness: .8 }) };
+export function outlineMat() { return new T.MeshBasicMaterial({ visible: false }); } // no drawn outlines in the realistic look
 const c1 = new T.Color(), c2 = new T.Color(), c3 = new T.Color();
 export class B {
   constructor() { this.p = []; }
@@ -39,14 +11,16 @@ export class B {
   add(geo, color, o = {}) {
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    const kind = o.t ?? matId(color), GR = o.gr || (kind === 11 ? [.9, .8] : [.66, .74]);
     if (o.flat) { g.deleteAttribute('normal'); g.computeVertexNormals(); }
     const pos = g.attributes.position, n = pos.count, col = new Float32Array(n * 3);
     g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y;
     c1.set(color); c2.set(o.g ?? color);
-    for (let i = 0; i < n; i++) { const t = o.g === undefined ? 1 : T.MathUtils.smoothstep((pos.getY(i) - y0) / (y1 - y0 || 1), 0, 1); c3.lerpColors(c2, c1, t); if (o.ao) c3.multiplyScalar(o.ao(pos.getX(i), pos.getY(i), pos.getZ(i))); col.set([c3.r, c3.g, c3.b], i * 3); }
+    for (let i = 0; i < n; i++) { const t = o.g === undefined ? 1 : T.MathUtils.smoothstep((pos.getY(i) - y0) / (y1 - y0 || 1), 0, 1); c3.lerpColors(c2, c1, t); grade(c3, GR[0], GR[1]); if (o.ao) c3.multiplyScalar(o.ao(pos.getX(i), pos.getY(i), pos.getZ(i))); col.set([c3.r, c3.g, c3.b], i * 3); }
     g.setAttribute('color', new T.BufferAttribute(col, 3));
     const s = o.s ?? 1, m = new T.Matrix4().compose(new T.Vector3(...(o.p || [0, 0, 0])), new T.Quaternion().setFromEuler(new T.Euler(...(o.r || [0, 0, 0]), o.o || 'XYZ')), Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s));
-    g.applyMatrix4(m); if (o.m) g.applyMatrix4(o.m);
+    const bs = g.boundingBox.getSize(new T.Vector3()).multiply(m.getMaxScaleOnAxis() ? new T.Vector3().setFromMatrixScale(m) : new T.Vector3(1, 1, 1)), ax = new T.Vector3(bs.x >= bs.y && bs.x >= bs.z ? 1 : 0, bs.y > bs.x && bs.y >= bs.z ? 1 : 0, 0); if (!ax.x && !ax.y) ax.z = 1; ax.transformDirection(m); if (o.m) ax.transformDirection(o.m); const A = [Math.abs(ax.x), Math.abs(ax.y), Math.abs(ax.z)];
+    g.applyMatrix4(m); if (o.m) g.applyMatrix4(o.m); g.setAttribute('aM', new T.BufferAttribute(new Float32Array(n).fill(kind * 4 + A.indexOf(Math.max(...A))), 1));
     this.p.push(g); return this;
   }
   box(w, h, d, c, o) { return this.add(new T.BoxGeometry(w, h, d), c, o); }

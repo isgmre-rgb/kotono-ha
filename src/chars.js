@@ -116,7 +116,7 @@ export class Char {
     if (o.glasses) for (const s of [-1, 1]) hb.add(new T.TorusGeometry(.085, .011, 6, 22), '#d9a441', { p: [s * .14, -.05, .385], r: [0, s * .3, 0] });
     H.add(mk(hb));
     this.tex = faceTex(o.eye, { lash: o.lash, wink: 1, brow: '#' + new T.Color(o.brow || o.hair).multiplyScalar(.7).getHexString(), bw: o.bw });
-    const f = new T.Mesh(new T.SphereGeometry(.4, 24, 18, Math.PI / 2 - .85, 1.7, Math.PI * .36, Math.PI * .44).scale(1.012, .962, .962), new T.MeshToonMaterial({ map: this.tex, transparent: true, gradientMap: M.char.gradientMap, polygonOffset: true, polygonOffsetFactor: -1 })); f.renderOrder = 2; H.add(f); this.setEx(0);
+    const f = new T.Mesh(new T.SphereGeometry(.4, 24, 18, Math.PI / 2 - .85, 1.7, Math.PI * .36, Math.PI * .44).scale(1.012, .962, .962), new T.MeshStandardMaterial({ map: this.tex, transparent: true, roughness: .6, polygonOffset: true, polygonOffsetFactor: -1 })); f.renderOrder = 2; H.add(f); this.setEx(0);
     if (o.style !== 'bald') H.add(mk(hairB(o.style, o.hair)));
     const hat = hatB(o.hat); if (hat) H.add(mk(hat));
     const limb = (arm, s) => {

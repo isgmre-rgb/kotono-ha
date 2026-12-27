@@ -1,33 +1,8 @@
 import * as T from 'three';
-import { B, M, ramp, noise, rng } from './geo.js';
+import { B, M, noise, rng } from './geo.js'; import { PLASTER, BRICK, WOOD, STONE, TILE, PLANK, ASH } from './real.js'; export { PLASTER, BRICK, WOOD, STONE, TILE, PLANK, ASH };
 const TAU = Math.PI * 2, C = T.Color, dk = (c, k = .72) => '#' + new C(c).multiplyScalar(k).getHexString(), lt = (c, k) => '#' + new C(c).lerp(new C('#fff'), k).getHexString();
-export const PLASTER = 1, BRICK = 2, WOOD = 3, STONE = 4, TILE = 5, PLANK = 6, ASH = 7;
-const byCol = {}; const reg = (id, s) => s.split(' ').forEach(c => byCol['#' + c] = id);
-reg(STONE, '9d938c a39a92 a99 cbbfb2 c2b5a8 ddd2c4 d3c7b9 a89c92 cfc4b6 d8cdbf c0b3a6 b8aca0 cfc6ba c9bfb4 a99688 d8cfc4 efe6d8 a9968c'); reg(WOOD, '8a5a3c 6b4a3a 7a4f45 9a6a45 c98a55 8a5f3c b98a5c a87a50 7d5a40 6b4630 c79a68 d9b07c b9804f 7a4a35 7a4f34 8f6844 a9784c c98d5c 6b3f35'); reg(PLASTER, 'f7ead0 f6ecd9 f0d8c4 f7e6d2 f3e4cc fff3e0 fbeed6 e2d3ba fff3df'); reg(PLANK, 'c0563f d9a878'); reg(ASH, 'cfd8e4');
-// one toon material that draws bricks, planks, stonework, plaster and roof tiles in world space
-export const buildMat = (() => {
-  const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
-  m.onBeforeCompile = s => {
-    s.vertexShader = 'attribute float aM;varying float vM;varying vec3 vP;varying vec3 vN2;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;vP=(modelMatrix*vec4(position,1.)).xyz;vN2=normalize(mat3(modelMatrix)*normal);');
-    s.fragmentShader = `varying float vM;varying vec3 vP;varying vec3 vN2;
-float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
-float ed(float f,float w,float a){return smoothstep(w+a,w-a,min(f,1.-f));}
-` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-{ vec3 n=normalize(vN2);vec3 t=abs(n.y)>.985?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),n));vec3 b=cross(n,t);vec2 q=vec2(dot(vP,t),dot(vP,b));int k=int(vM+.5);float px=length(fwidth(q));float far=clamp(1.45-px*9.,0.,1.);float d=1.;vec3 tint=vec3(1.);
- if(k==1){d=.95+.07*n2(q*1.3)+.05*n2(q*6.);float c=n2(q*.55+9.);d-=.07*smoothstep(.62,.8,c);float ck=n2(q*vec2(9.,9.)+3.);float pt=smoothstep(.70,.73,n2(q*.42+31.));vec2 g=q/vec2(.34,.13);float r=floor(g.y);g.x+=mod(r,2.)*.5;float w=max(ed(fract(g.x),.045,px*3.),ed(fract(g.y),.09,px*7.));vec3 br=mix(vec3(.80,.55,.44),vec3(.68,.44,.36),h2(floor(g)));br=mix(br,vec3(.84,.78,.70),w);diffuseColor.rgb=mix(diffuseColor.rgb,br*br*.95,pt*far*.9);}
- if(k==2){vec2 g=q/vec2(.36,.14);float r=floor(g.y);g.x+=mod(r,2.)*.5;float w=max(ed(fract(g.x),.045,px*3.),ed(fract(g.y),.09,px*7.));d=mix(1.,.86+.24*h2(floor(g)),far);diffuseColor.rgb=mix(diffuseColor.rgb*d,mix(diffuseColor.rgb,vec3(.8,.74,.66),.6),w*far);d=1.;}
- if(k==3){float a=n2(q*vec2(3.,34.)+n2(q*2.)*3.);float a2=n2(q*vec2(34.,3.)+n2(q*2.)*3.);float g=min(a,a2);d=.86+.24*g+.04*n2(q*4.);}
- if(k==4){vec2 g=q/vec2(.78,.38);float r=floor(g.y);g.x+=h2(vec2(r,3.))*.8;vec2 c=floor(g),f=fract(g);float ww=h2(c+7.);float w=max(ed(f.x,.03,px*1.6),ed(f.y,.06,px*3.));d=.88+.2*ww+.08*n2(q*5.);d*=1.-.30*w*far;d+=.06*smoothstep(.8,.95,f.y)*(1.-w)*far;tint=mix(vec3(1.),vec3(.95,1.02,.92),smoothstep(.6,.85,n2(q*.7)));}
- if(k==5){vec2 g=q/vec2(.30,.25);float r=floor(g.y);g.x+=mod(r,2.)*.5;vec2 c=floor(g),f=fract(g);float e=length(vec2((f.x-.5)*1.05,max(0.,.42-f.y)*1.15));float s=smoothstep(.40,.50+px*3.,e);float sh=smoothstep(.0,.3,f.y);d=mix(.95,(.80+.28*h2(c))*(1.-.42*s)*(1.04-.16*smoothstep(.55,1.,f.y)),far);}
- if(k==6){float g=q.x/.24;float w=ed(fract(g),.05,px*4.);d=(.90+.16*h2(vec2(floor(g),1.)))*(.92+.14*n2(q*vec2(26.,2.5)));d*=1.-.4*w*far;}
- diffuseColor.rgb*=d*tint; }`).replace('#include <opaque_fragment>', `float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=diffuseColor.rgb*rm*.10;\n#include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => 'build1'; return m;
-})();
-export class BB extends B { add(g, c, o = {}) { const own = g.attributes.aM ? g.attributes.aM : null; super.add(g, c, o); const q = this.p[this.p.length - 1], n = q.attributes.position.count, a = new Float32Array(n).fill(o.t ?? byCol[typeof c === 'string' ? c : ''] ?? 0); q.setAttribute('aM', new T.BufferAttribute(a, 1)); return this; } }
+export const buildMat = M.prop; export class BB extends B { }
 export const MX = (x, y, z, r) => { const m = new T.Matrix4().makeRotationY(r); m.setPosition(x, y, z); return m; };
-// glass with soft diagonal reflections
-export function glassFx(m) { m.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'varying vec3 vP;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));vec3 t=abs(n.y)>.95?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),n));float u=dot(vP,t)*1.3+vP.y*1.9;float f=fract(u*.55);float s=smoothstep(.0,.03,f)*smoothstep(.34,.30,f)+.6*smoothstep(.42,.45,f)*smoothstep(.52,.49,f);diffuseColor.rgb=diffuseColor.rgb*(.80+.22*fract(sin(dot(floor(vP.xz*.7),vec2(12.9,78.2)))*437.5))+vec3(.16,.17,.17)*s;}'); }; m.customProgramCacheKey = () => 'glass1'; return m; }
 // ------------------------------------------------ houses
 export function townhouse(b, wb, o) {
   const { w, d, wall, roof } = o, F = 2.5, base = .45, R = rng(o.seed ?? Math.abs(Math.round(o.x * 73 + o.z * 131)) + 7), r = R, m = MX(o.x, o.y, o.z, o.r), beam = o.beam || ['#8a5a3c', '#6b4a3a', '#7a4f45'][(R() * 3) | 0], st = o.st, k = Math.abs((o.k ?? (R() * 9)) | 0), jut = !st && o.f > 1 ? .22 : 0, trim = st ? '#efe6d8' : beam, shut = [dk(roof, .85), '#3f7a78', '#5a7a4a', '#7a4a6a', '#4f6f9c'][k % 5];
