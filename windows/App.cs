@@ -49,7 +49,10 @@ static class Program
         {
             if (!first)
             {   // 2つ同時に開くと記録がぶつかるので、開いているほうを前に出す
-                foreach (var p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName)) if (p.MainWindowHandle != IntPtr.Zero && p.MainWindowTitle == Name) { if (IsIconic(p.MainWindowHandle)) ShowWindow(p.MainWindowHandle, 9); SetForegroundWindow(p.MainWindowHandle); }
+                var me = Process.GetCurrentProcess(); Process on = null;
+                foreach (var p in Process.GetProcesses()) if (p.Id != me.Id && p.ProcessName.StartsWith("Kotonoha", StringComparison.OrdinalIgnoreCase) && p.MainWindowHandle != IntPtr.Zero && p.MainWindowTitle == Name) on = p;
+                if (on == null || on.ProcessName != me.ProcessName) MessageBox.Show("ゲームがすでに開いています。\n\n新しい版に切りかえるときは、開いているゲームを閉じてから、もう一度開いてください。", Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (on != null) { if (IsIconic(on.MainWindowHandle)) ShowWindow(on.MainWindowHandle, 9); SetForegroundWindow(on.MainWindowHandle); }
                 return;
             }
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
@@ -66,16 +69,19 @@ public class Host
     static string Main { get { return Path.Combine(Program.SaveDir, "save.json"); } }
     static string Read(string f) { try { var s = File.ReadAllText(f, Encoding.UTF8).Trim(); return s.StartsWith("{") && s.EndsWith("}") ? s : null; } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } }
     public string Load() { return Read(Main) ?? Read(Main + ".bak"); }
-    public void Save(string json)
+    static string KeptFile { get { return Path.Combine(Program.SaveDir, "kept.json"); } }
+    static void Write(string file, string text, bool bak)
     {   // 書いている途中で電源が切れても、前の記録が残るようにする
-        try
-        {
-            Directory.CreateDirectory(Program.SaveDir); var tmp = Main + ".tmp";
-            using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write)) { var b = new UTF8Encoding(false).GetBytes(json); f.Write(b, 0, b.Length); f.Flush(true); }
-            if (File.Exists(Main)) File.Replace(tmp, Main, Read(Main) == null ? null : Main + ".bak"); else File.Move(tmp, Main);
-        }
-        catch (Exception e) { game.SaveFailed(e.Message); }
+        Directory.CreateDirectory(Program.SaveDir); var tmp = file + ".tmp";
+        using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write)) { var b = new UTF8Encoding(false).GetBytes(text); f.Write(b, 0, b.Length); f.Flush(true); }
+        if (File.Exists(file)) File.Replace(tmp, file, bak ? file + ".bak" : null); else File.Move(tmp, file);
     }
+    public void Save(string json) { try { Write(Main, json, Read(Main) != null); } catch (Exception e) { game.SaveFailed(e.Message); } }
+    // 引き継ぎで入れかえる前の記録の控え
+    public string Kept() { try { return File.ReadAllText(KeptFile, Encoding.UTF8); } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } }
+    public void Keep(string json) { try { Write(KeptFile, json, false); } catch (Exception) { } }
+    public void SaveFile(string name, string text) { game.BeginInvoke((Action)(() => game.PickSave(name, text))); }
+    public void OpenFile() { game.BeginInvoke((Action)game.PickOpen); }
     // ゲームの画面から英語の音声が見えないときは、Windows に入っている英語の音声(Zira など)で読む
     SpeechSynthesizer tts; bool looked;
     SpeechSynthesizer Voice()
@@ -140,13 +146,38 @@ public class Game : Form
             e.Response = files.TryGetValue(p, out b) ? env.CreateWebResourceResponse(new MemoryStream(b, false), 200, "OK", "Content-Type: " + Mime(p) + "\r\nCache-Control: no-store") : env.CreateWebResourceResponse(null, 404, "Not Found", "");
         };
         c.NavigationStarting += (o, e) => { if (!e.Uri.StartsWith(Origin)) e.Cancel = true; }; c.NewWindowRequested += (o, e) => { e.Handled = true; };
-        c.ProcessFailed += (o, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke((Action)(() => c.Reload())); };
+        c.ProcessFailed += (o, e) =>
+        {   // 画面の部品が止まったとき。記録はファイルにあるので、開き直せば続きから遊べる
+            try { File.AppendAllText(Path.Combine(Program.CacheDir, "log.txt"), DateTime.Now.ToString("s") + " " + e.ProcessFailedKind + " " + e.Reason + " " + e.ExitCode + "\r\n"); } catch (Exception) { }
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke((Action)(() => c.Reload()));
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke((Action)(() => { ready = false; closing = true; MessageBox.Show(this, "ゲームの画面が止まりました。もう一度開くと、最後に保存したところから遊べます。", Program.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning); Close(); }));
+        };
         host = new Host(this); c.AddHostObjectToScript("host", host);
         await c.AddScriptToExecuteOnDocumentCreatedAsync(Encoding.UTF8.GetString(Program.Resource("bridge.js")));
         c.Navigate(Origin + "index.html#" + (Environment.GetEnvironmentVariable("KOTONOHA_HASH") ?? "pc")); ready = true; web.Focus();
     }
     static bool Same(byte[] a, byte[] b) { if (a.Length != b.Length) return false; for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false; return true; }
     static string Mime(string p) { return p.EndsWith(".html") ? "text/html; charset=utf-8" : p.EndsWith(".js") ? "text/javascript; charset=utf-8" : p.EndsWith(".css") ? "text/css; charset=utf-8" : "application/octet-stream"; }
+
+    const string Filter = "ことのは島の記録 (*.json)|*.json|すべてのファイル (*.*)|*.*";
+    void Answer(string r, string text) { web.CoreWebView2.ExecuteScriptAsync("window.onFile&&onFile(" + Js(r) + "," + (text == null ? "null" : Js(text)) + ")"); }
+    static string Js(string s) { var b = new StringBuilder("\""); foreach (var c in s) if (c < 32 || c > 126 || c == '"' || c == '\\' || c == '<') b.Append("\\u").Append(((int)c).ToString("x4")); else b.Append(c); return b.Append('"').ToString(); }
+    public void PickSave(string name, string text)
+    {
+        using (var d = new SaveFileDialog { FileName = name, Filter = Filter, DefaultExt = "json", Title = "記録を書き出す" })
+        {
+            if (d.ShowDialog(this) != DialogResult.OK) { Answer("no", null); return; }
+            try { File.WriteAllText(d.FileName, text, new UTF8Encoding(false)); Answer("ok", null); } catch (Exception) { Answer("err", null); }
+        }
+    }
+    public void PickOpen()
+    {
+        using (var d = new OpenFileDialog { Filter = Filter, Title = "記録を読み込む" })
+        {
+            if (d.ShowDialog(this) != DialogResult.OK) { Answer("no", null); return; }
+            try { if (new FileInfo(d.FileName).Length > 8000000) throw new IOException(); Answer("ok", File.ReadAllText(d.FileName, Encoding.UTF8)); } catch (Exception) { Answer("err", null); }
+        }
+    }
 
     public void SetFull(bool on)
     {
