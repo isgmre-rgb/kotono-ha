@@ -2,7 +2,7 @@
 import * as T from 'three'; import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'; import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { B, blob, tube, rng, time } from './geo.js'; import { SKY } from './real.js';
 const TAU = Math.PI * 2, C = T.Color, V2 = (x, y) => new T.Vector2(x, y), V3 = (x, y, z) => new T.Vector3(x, y, z);
-const lt = (c, k) => '#' + new C(c).lerp(new C('#fff'), k).getHexString(), dk = (c, k) => '#' + new C(c).lerp(new C('#5a3b52'), k).getHexString();
+export const lt = (c, k) => '#' + new C(c).lerp(new C('#fff'), k).getHexString(), dk = (c, k) => '#' + new C(c).lerp(new C('#5a3b52'), k).getHexString();
 // ---------------------------------------------------------------- materials: plain colours, soft shade, a little light around the edges
 function popMat(sway = 0, o = {}) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, envMapIntensity: .9, ...o });
@@ -38,11 +38,11 @@ export function chamfer(w, h, d, r) { const X = w / 2, Y = h / 2, Z = d / 2, P =
   for (const a of [0, 1]) for (const b of [0, 1]) for (const c of [0, 1]) { const [x, y, z] = [a * 2 - 1, b * 2 - 1, c * 2 - 1]; tri(v(a, y, z), v(2 + b, z, x), v(4 + c, x, y)); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g; }
 // ---------------------------------------------------------------- shapes
-const puff = (sh, d, bv = .05, cs = 5, bs = 1) => { bv = Math.min(bv, d / 2 - .002); const g = new T.ExtrudeGeometry(sh, { depth: d - bv * 2, bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelOffset: -bv, bevelSegments: bs, curveSegments: cs }); g.translate(0, 0, bv - d / 2); return toCreasedNormals(g, .8); };
-const arch = (w, h, r = .1) => { const s = new T.Shape(), a = w / 2, b = -h / 2, t = h / 2 - a * .92; s.moveTo(-a + r, b); s.lineTo(a - r, b); s.quadraticCurveTo(a, b, a, b + r); s.lineTo(a, t); s.bezierCurveTo(a, t + a * .62, a * .56, h / 2, 0, h / 2); s.bezierCurveTo(-a * .56, h / 2, -a, t + a * .62, -a, t); s.lineTo(-a, b + r); s.quadraticCurveTo(-a, b, -a + r, b); return s; };
+export const puff = (sh, d, bv = .05, cs = 5, bs = 1) => { bv = Math.min(bv, d / 2 - .002); const g = new T.ExtrudeGeometry(sh, { depth: d - bv * 2, bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelOffset: -bv, bevelSegments: bs, curveSegments: cs }); g.translate(0, 0, bv - d / 2); return toCreasedNormals(g, .8); };
+export const arch = (w, h, r = .1) => { const s = new T.Shape(), a = w / 2, b = -h / 2, t = h / 2 - a * .92; s.moveTo(-a + r, b); s.lineTo(a - r, b); s.quadraticCurveTo(a, b, a, b + r); s.lineTo(a, t); s.bezierCurveTo(a, t + a * .62, a * .56, h / 2, 0, h / 2); s.bezierCurveTo(-a * .56, h / 2, -a, t + a * .62, -a, t); s.lineTo(-a, b + r); s.quadraticCurveTo(-a, b, -a + r, b); return s; };
 const leafS = (l, w) => { const s = new T.Shape(); s.moveTo(0, 0); s.bezierCurveTo(w * .9, l * .12, w * .8, l * .68, 0, l); s.bezierCurveTo(-w * .8, l * .68, -w * .9, l * .12, 0, 0); return s; };
-const leaf = (l, w, d = .06, q = 6) => puff(leafS(l, w), d, d * .45, q, q > 4 ? 2 : 1);
-const at = (x, y, z, ry = 0) => { const m = new T.Matrix4().makeRotationY(ry); m.setPosition(x, y, z); return m; };
+export const leaf = (l, w, d = .06, q = 6) => puff(leafS(l, w), d, d * .45, q, q > 4 ? 2 : 1);
+export const at = (x, y, z, ry = 0) => { const m = new T.Matrix4().makeRotationY(ry); m.setPosition(x, y, z); return m; };
 const sprout = (b, p, k = 1, c = '#8ed45c', m) => { b.cyl(.025 * k, .035 * k, .2 * k, dk(c, .2), { p: [p[0], p[1] + .08 * k, p[2]], m }, 6); for (const s of [-1, 1]) b.add(leaf(.46 * k, .26 * k, .07 * k), s > 0 ? c : lt(c, .22), { p: [p[0], p[1] + .15 * k, p[2]], r: [.12, 0, -s * .95], m }); return b; };
 // ---------------------------------------------------------------- houses
 export function popHouse(o, winM) {
