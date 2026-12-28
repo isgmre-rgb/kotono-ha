@@ -5,7 +5,7 @@ export const KEYS = [['W A S D / 矢印', '歩く'], ['マウスをドラッグ'
 const MOVE = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'arrowup', ArrowLeft: 'arrowleft', ArrowDown: 'arrowdown', ArrowRight: 'arrowright' };
 const live = s => { const e = $(s); return e && !e.hidden ? e : null; }, hit = b => { if (b && !b.disabled) { b.click(); return true; } };
 export function setupPC({ inp, act, locked, zoom }) {
-  if (PC) { document.documentElement.classList.add('pc'); for (const [s, k] of [['#warpb', 'M'], ['#bagb', 'B'], ['#menub', 'Esc'], ['#runb', 'R'], ['#ride', 'Q'], ['#act', 'E'], ['#flee', 'F'], ['#heal', 'H']]) $(s).dataset.k = k; }
+  if (PC) { document.documentElement.classList.add('pc'); for (const [s, k] of [['#warpb', 'M'], ['#bagb', 'B'], ['#menub', 'Esc'], ['#runb', 'R'], ['#ride', 'Q'], ['#act', 'E'], ['#flee', 'F'], ['#heal', 'H']]) $(s).dataset.pckey = k; }
   // 続けて速く打った文字も落とさない（ボタンは 90ms より短い連打を無視するため、順番に送る）
   const typed = []; let ty = 0; const type = c => { typed.push(c); if (!ty) step(); }, step = () => { const c = typed.shift(), t = live('#quiz')?.querySelector('.tiles'); if (!c || !t || live('#quiz').querySelector('.next')) { typed.length = 0; ty = 0; return; } hit([...t.children].find(b => !b.disabled && b.textContent.toLowerCase() === c)); ty = setTimeout(step, 100); };
   const key = e => {

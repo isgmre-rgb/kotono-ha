@@ -16,7 +16,7 @@ node build.mjs "$o/www"; Test-Step 'build.mjs'; node windows/pack.mjs "$o/www" $
 [IO.File]::WriteAllText("$PSScriptRoot\$o\Version.cs", "[assembly: System.Reflection.AssemblyVersion(`"$Version.0.0`")] [assembly: System.Reflection.AssemblyFileVersion(`"$Version.0.0`")]")
 $lib = "$sdk\pkg\lib\net462"; $rt = "$sdk\pkg\runtimes"; $exe = "release\KotonohaIsland-$Version-windows.exe"
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 "/out:$exe" "/win32icon:$o\app.ico" /win32manifest:windows\app.manifest `
-  "/r:$lib\Microsoft.Web.WebView2.Core.dll" "/r:$lib\Microsoft.Web.WebView2.WinForms.dll" /r:System.IO.Compression.dll `
+  "/r:$lib\Microsoft.Web.WebView2.Core.dll" "/r:$lib\Microsoft.Web.WebView2.WinForms.dll" /r:System.IO.Compression.dll "/r:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF\System.Speech.dll" `
   "/res:$o\www.zip,www.zip" "/res:windows\bridge.js,bridge.js" "/res:windows\WebView2-LICENSE.txt,WebView2-LICENSE.txt" `
   "/res:$lib\Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.Core.dll" "/res:$lib\Microsoft.Web.WebView2.WinForms.dll,Microsoft.Web.WebView2.WinForms.dll" `
   "/res:$rt\win-x64\native\WebView2Loader.dll,WebView2Loader.x64.dll" "/res:$rt\win-x86\native\WebView2Loader.dll,WebView2Loader.x86.dll" "/res:$rt\win-arm64\native\WebView2Loader.dll,WebView2Loader.arm64.dll" windows\App.cs "$o\Version.cs"; Test-Step 'csc'

@@ -8,6 +8,7 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Speech.Synthesis;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -75,6 +76,23 @@ public class Host
         }
         catch (Exception e) { game.SaveFailed(e.Message); }
     }
+    // ゲームの画面から英語の音声が見えないときは、Windows に入っている英語の音声(Zira など)で読む
+    SpeechSynthesizer tts; bool looked;
+    SpeechSynthesizer Voice()
+    {
+        if (looked) return tts; looked = true;
+        try
+        {
+            var t = new SpeechSynthesizer(); VoiceInfo best = null;
+            foreach (var v in t.GetInstalledVoices()) if (v.Enabled && v.VoiceInfo.Culture.TwoLetterISOLanguageName == "en" && (best == null || v.VoiceInfo.Culture.Name == "en-US" && best.Culture.Name != "en-US")) best = v.VoiceInfo;
+            if (best == null) t.Dispose(); else { t.SelectVoice(best.Name); t.SetOutputToDefaultAudioDevice(); tts = t; }
+        }
+        catch (Exception) { tts = null; }
+        return tts;
+    }
+    public bool HasVoice() { return Voice() != null; }
+    public void Speak(string text, double rate) { var t = Voice(); if (t == null || text == null) return; try { t.SpeakAsyncCancelAll(); t.Rate = Math.Max(-10, Math.Min(10, (int)Math.Round(10 * Math.Log(rate, 3)))); t.SpeakAsync(text); } catch (Exception) { } }
+    public void Hush() { if (tts != null) try { tts.SpeakAsyncCancelAll(); } catch (Exception) { } }
     public bool IsFull() { return game.IsFull; }
     public void Full(bool on) { game.BeginInvoke((Action)(() => game.SetFull(on))); }
     public void Quit() { game.BeginInvoke((Action)game.Close); }
@@ -84,7 +102,7 @@ public class Game : Form
 {
     const string Origin = "https://kotonoha.example/";
     readonly WebView2 web = new WebView2(); readonly Dictionary<string, byte[]> files = new Dictionary<string, byte[]>();
-    bool ready, closing, told; FormWindowState before; public bool IsFull { get; private set; }
+    bool ready, closing, told; FormWindowState before; Rectangle place; Host host; public bool IsFull { get; private set; }
 
     public Game()
     {
@@ -93,7 +111,7 @@ public class Game : Form
         var a = Screen.PrimaryScreen.WorkingArea; Size = new Size(a.Width * 4 / 5, a.Height * 5 / 6); MinimumSize = new Size(Math.Min(720, a.Width), Math.Min(480, a.Height));
         web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web);
         Shown += async (o, e) => { try { await Start(); } catch (WebView2RuntimeNotFoundException) { NoRuntime(); } catch (Exception x) { MessageBox.Show(this, "ゲームを開けませんでした。\n\n" + x.Message, Program.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); closing = true; Close(); } };
-        Resize += (o, e) => { if (ready) web.Visible = WindowState != FormWindowState.Minimized; }; // しまっている間は、音と時間を止める
+        Resize += (o, e) => { if (!ready) return; web.Visible = WindowState != FormWindowState.Minimized; if (!web.Visible) host.Hush(); }; // しまっている間は、音と時間を止める
         Activated += (o, e) => { if (ready) web.Focus(); };
         FormClosing += OnClose;
     }
@@ -123,7 +141,7 @@ public class Game : Form
         };
         c.NavigationStarting += (o, e) => { if (!e.Uri.StartsWith(Origin)) e.Cancel = true; }; c.NewWindowRequested += (o, e) => { e.Handled = true; };
         c.ProcessFailed += (o, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke((Action)(() => c.Reload())); };
-        c.AddHostObjectToScript("host", new Host(this));
+        host = new Host(this); c.AddHostObjectToScript("host", host);
         await c.AddScriptToExecuteOnDocumentCreatedAsync(Encoding.UTF8.GetString(Program.Resource("bridge.js")));
         c.Navigate(Origin + "index.html#" + (Environment.GetEnvironmentVariable("KOTONOHA_HASH") ?? "pc")); ready = true; web.Focus();
     }
@@ -133,14 +151,14 @@ public class Game : Form
     public void SetFull(bool on)
     {
         if (on == IsFull) return; IsFull = on;
-        if (on) { before = WindowState; WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.None; WindowState = FormWindowState.Maximized; }
-        else { FormBorderStyle = FormBorderStyle.Sizable; WindowState = before == FormWindowState.Minimized ? FormWindowState.Normal : before; }
+        if (on) { var s = Screen.FromControl(this).Bounds; before = WindowState; WindowState = FormWindowState.Normal; place = Bounds; FormBorderStyle = FormBorderStyle.None; Bounds = s; }
+        else { FormBorderStyle = FormBorderStyle.Sizable; Bounds = place; WindowState = before == FormWindowState.Minimized ? FormWindowState.Normal : before; }
     }
     public void SaveFailed(string why) { if (told) return; told = true; BeginInvoke((Action)(() => MessageBox.Show(this, "記録を保存できませんでした。ディスクの空きなどを確かめてください。\n\n" + why, Program.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning))); }
 
     async void OnClose(object o, FormClosingEventArgs e)
     {   // 閉じる前に、いまの場所まで保存する
-        if (closing || !ready) return; e.Cancel = true; closing = true; Hide();
+        if (closing || !ready) return; e.Cancel = true; closing = true; Hide(); host.Hush();
         try { await Task.WhenAny(web.CoreWebView2.ExecuteScriptAsync("window.onPauseGame&&onPauseGame()"), Task.Delay(3000)); } catch (Exception) { }
         Close();
     }

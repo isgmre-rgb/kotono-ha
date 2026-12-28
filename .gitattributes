@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.apk binary
+*.exe binary
 *.woff2 binary
 *.png binary
 *.glb binary

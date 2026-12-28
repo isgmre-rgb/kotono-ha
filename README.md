@@ -1,6 +1,15 @@
 # ことのは島のくらし
 
-英単語を学びながら島で暮らす 3D ゲームです（Three.js + Android WebView）。
+英単語を学びながら島で暮らす 3D ゲームです（Three.js + Android WebView / Windows WebView2）。
+
+## Windows で遊ぶ
+
+[KotonohaIsland-6.1-windows.exe](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.1-windows.exe) をダウンロードして、ダブルクリックするだけです。インストールはいりません。
+
+- 有料の署名を付けていないので、初めて開くときに「WindowsによってPCが保護されました」と出ることがあります。「詳細情報」→「実行」で開けます
+- 記録は `%APPDATA%\KotonohaIsland\save.json` に入ります。スマホの記録とは別です
+- 操作の一覧は、ゲームの「設定」の下のほうにあります。F11 で全画面になります
+- Windows 11 で動作を確認しています。WebView2 ランタイムが入っていない場合は、開いたときに案内が出ます
 
 ## 構成
 
@@ -15,8 +24,10 @@
   - 5.8 までの半リアルな見た目も残してある。`world_real.js`（ことのは島）、`arch.js`、`real.js`、`main_map.js`。`node build.mjs www real` で、前の見た目のまま作れる
   - `isle2.js` 組みなおしたヒビキ島の建物、島の小物、鹿のルッコ。5.9の形も `isle.js` と `mainland.js` に残してあり、`node build.mjs www pop59` で作れる
   - `real.js` 質感・空・水・地面・草木、`far.js` 海の向こうの山と街、`tex.js` 素材画像（`node tools/bake_tex.mjs` で作り直せる。すべて自作で、外部の画像は使っていない）
+- `src/pc.js` パソコンのキーボードとマウスの操作、キーの表示
 - `android/` Android アプリの外側
-- `release/` ビルド済み APK
+- `windows/` Windows アプリの外側（`App.cs` 窓・保存・読み上げ、`bridge.js` ゲームとのつなぎ）
+- `release/` ビルド済みの APK と Windows 用 exe
 
 ## ビルド
 
@@ -27,6 +38,8 @@ node build.mjs www      # ブラウザ用。www/index.html を開く
 
 APK は Windows なら `apk.ps1`、Linux なら `apk.sh` で作ります。署名鍵 `android/kotonoha.jks` はリポジトリに含めていません。インストール済みのアプリを上書き更新するには、同じ鍵を `android/` に置き、そのパスワードを1行で書いた `android/keystore.pass` を作ってください（どちらもリポジトリには入りません）。
 
+Windows 用の exe は、Windows で `win.ps1` を実行すると作れます（Node.js のほかは、Windows に入っている C# コンパイラーを使います。WebView2 の部品は自動でダウンロードします）。
+
 ## 変更履歴
 
 ### 6.1
@@ -35,6 +48,7 @@ APK は Windows なら `apk.ps1`、Linux なら `apk.sh` で作ります。署�
 - 乗りもののルッコを、枝角と白い斑点のある鹿に作り直した。乗るボタンの絵も鹿に変更
 - ヒビキ島の道ばたや里、こだま山に小物を追加。こだま山には溶岩の割れ目と湯気も加えた
 - 建物や道の場所、物語、セーブデータは6.0と同じ。5.9の建物とルッコも残してあり、`node build.mjs www pop59` で作れる
+- Windows 版を追加。キーボードとマウスだけで遊べて、画面のボタンや選択肢に使えるキーが出る。つづりの問題はそのまま打って答えられる（スマホ版の操作と表示は変えていない）
 
 ### 6.0
 
