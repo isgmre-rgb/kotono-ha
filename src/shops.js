@@ -13,6 +13,8 @@ export const INNS = {
     hi: l('Come in before you freeze! The fire is warm, and so is the soup.', '凍える前に入って！ 暖炉もスープも、あつあつよ。', 'happy') },
   hibiki: { resident: 'Yuzu', reg: 'isle', ja: '湯の宿 ゆのか', en: 'Yunoka, the Hot Spring Inn', price: [100, 220], meal: ['温泉たまごの釜めし', 'rice pot with a hot spring egg'], at: [42.3, -17.6, .5], sign: [39.4, -15.6, .5], w: [42.9, -15.8],
     hi: l('A hot bath, a soft bed, and no worries. Shall I prepare a room?', '熱いお湯に、ふかふかのふとん。心配ごとはなし。お部屋を用意しましょうか？', 'smile') },
+  tsumugi: { resident: 'Itsuko', reg: 'tsumu', ja: '糸車亭', en: 'The Spinning Wheel Inn', price: [130, 280], meal: ['水路のクリームシチュー', 'canal town cream stew'], at: [-11.6, 73.6, 1.57], sign: [-11.8, 78.6, 1.57], w: [-9.6, 75.6],
+    hi: l('Welcome! We say hello very well here. Would you like a room?', 'いらっしゃいませ！ うちは「こんにちは」が得意な宿です。お泊まりになりますか？', 'happy') },
 };
 // 泊まったあとの調子。hp は増える最大HP、n は続く戦いの数
 export const REST = [{ hp: 15, n: 3 }, { hp: 30, n: 5 }], WAKEUP = [['朝', 'morning', .3], ['夕方', 'evening', .72], ['夜', 'night', .86]], CHORES = 5, REVIEW = 3;
@@ -30,6 +32,7 @@ export const SHOPS = {
   noah: { ja: 'ノアの薬局', en: "Doctor Noah's Pharmacy", goods: ['tea', 'medicine', 'candy'], likes: ['herb', 'moonflower', 'lavender', 'medicine', 'cactus'] },
   zahra: { ja: 'ザフラの隊商', en: "Zahra's Caravan", goods: ['gold', 'silver', 'amber', 'crystal', 'ink'], likes: ['ring', 'necklace', 'glass', 'perfume', 'compass', 'coconut', 'cactus'], cap: 3, rare: 1 },
   zuri: { ja: '市場長ズーリの店', en: "Zuri's Market Stall", goods: ['mango', 'bamboo', 'rice', 'egg', 'curry'], likes: ['mango', 'bamboo', 'coral', 'fan', 'flute', 'onigiri', 'curry'] },
+  nui: { ja: 'ヌイの製本屋', en: "Nui's Bindery", goods: ['washi', 'silk', 'flax', 'indigo', 'tart', 'ink'], likes: ['washi', 'linen', 'ribbon', 'silk', 'storybook', 'book', 'glassrose'] },
 };
 const MADE = new Set([...RECIPES, ...CRAFT].map(r => r[0]).concat('egg')), mix = (a, s) => { let h = a * 2654435761 >>> 0; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822519) >>> 0; };
 export const DEALN = 5; // 特売で買える数（1日）

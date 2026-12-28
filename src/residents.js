@@ -321,9 +321,101 @@ Cala|カーラ|f|sandal maker|サンダル職人|Left foot first. Always begin w
 Finnick|フィニック|b|crab racer|カニレースの子|My crab is called Lightning. He is asleep.|ぼくのカニは「いなずま号」。今は寝てる。|b:tee t:cap
 Vito|ヴィト|m|guitar player|ギターひき|I play until the sun goes down. Sometimes it stays to listen.|日が沈むまで弾くんだ。たまに、太陽が残って聞いてくれるよ。|b:vest t:straw`,
 };
+// ツムギ島の人たち（第13〜16章）。place は data6.js の PLACES4
+const TSUMU = {
+  quay: `
+Itsuko|イツコ|f|inn owner|宿のおかみ|Your room is ready. It was ready yesterday, too. I like to be early.|お部屋の用意はできてますよ。きのうからね。早めが好きなの。|b:yukata h:buns x:apron
+Brine|ブライン|m|dock worker|荷あげ人|Heavy boxes are easy. Light boxes make me nervous.|重い箱は楽なもんさ。軽い箱のほうが、緊張する。|b:tee t:cap
+Ottoline|オットリーネ|F|knitting grandmother|編みもののおばあさん|I am knitting a scarf for the lighthouse. It looks cold.|灯台にマフラーを編んでるの。寒そうだからね。|b:sweater x:shawl
+Dory|ドリー|g|seagull counter|カモメを数える子|Forty-one, forty-two... Hey, stand still!|41、42……もう、動かないで！|b:child t:sun
+Hale|ヘイル|m|sail maker|帆づくり職人|A sail is a shirt for the wind.|帆ってのは、風が着るシャツなんだ。|b:vest e:beard
+Coraline|コラリン|f|postcard seller|絵はがき売り|Nobody writes the last line anymore, so I sell them half finished.|だれも最後の1行を書かないから、半分だけ書いて売ってるの。|b:dress t:beret
+Pim|ピム|b|rope jumper|なわとびの子|I jumped one hundred times! My sister counted ninety.|100回とんだよ！ 妹は90回って言うけど。|b:overall
+Augusto|アウグスト|M|old sailor|年寄りの船乗り|I have been around the world twice. The second time, I brought a chair.|世界を2周した。2周目は、いすを持っていったよ。|b:coat t:captain e:longbeard`,
+  canal: `
+Bobbin|ボビン|m|thread seller|糸屋|Red thread, blue thread, and thread for lost buttons.|赤い糸、青い糸、それから、なくしたボタン用の糸。|b:vest g
+Velvet|ベルベット|f|dressmaker|ドレス職人|This dress has twelve pockets. Fashion should be useful.|このドレス、ポケットが12個あるの。おしゃれは役に立たなくちゃ。|b:dress h:buns
+Crispin|クリスピン|m|baker|パン職人|I bake at 11:59. So the bread is always almost ready.|11時59分に焼くんだ。だから、いつでも「もうすぐ焼きたて」さ。|b:tunic t:chef
+Marguerite|マルグリット|F|canal watcher|水路をながめる人|Sit by the water long enough, and your lunch floats by.|水のそばに長く座ってるとね、お昼ごはんが流れてくるの。|b:dress x:shawl
+Anton|アントン|m|clock repairman|時計の修理屋|Two hands, twelve numbers, and one hundred excuses.|針は2本、数字は12個、言い訳は100個。|b:vest g
+Posy|ポージー|g|flower girl|花売りの子|One flower for you, and one for the person that you are thinking about.|あなたに1本。それと、今あなたが考えてる人に、もう1本。|b:child t:flower
+Theodor|テオドール|M|chess teacher|チェスの先生|My student is seven years old. She lets me win on Sundays.|教え子は7歳でな。日曜は、わしに勝たせてくれる。|b:sweater e:stache
+Linnea|リネア|f|umbrella painter|傘の絵描き|I paint the inside, too. That is the part that you see.|内側にも描くの。さす人から見えるのは、そっちだもの。|b:coat t:beret
+Rusk|ラスク|m|street sweeper|道のそうじ係|I sweep the white pages every morning. I read them first, of course.|毎朝、白いページを掃くんだ。もちろん、先に読むよ。|b:overall t:cap
+Odile|オディール|f|chocolate maker|チョコレート職人|Taste this one. No, that was the last one. Taste the next last one.|これ、味見して。あ、それが最後の1個。じゃ、次の「最後の1個」を。|b:tunic x:apron
+Rafael|ラファエル|m|accordion player|アコーディオンひき|This song has no ending, so I have been playing since Tuesday.|この曲、終わりがないんだ。だから火曜からずっと弾いてる。|b:vest t:beret x:scarf
+Clem|クレム|b|paper boat captain|紙の舟の船長|My ship sank. It was a very brave ship.|ぼくの船、しずんじゃった。すごく勇敢な船だったよ。|b:tee t:captain
+Henrietta|ヘンリエッタ|F|tea room owner|茶房の主人|Tea first. Then the news. Never the other way around.|まずはお茶。それからニュース。逆はだめよ。|b:dress h:buns x:apron
+Emil|エミール|m|letter carrier|郵便配達|Every letter ends in the middle of a|どの手紙も、文の途中で終わってい|b:jacket t:cap x:satchel`,
+  woods: `
+Silka|シルカ|f|silkworm keeper|かいこの世話係|Shh. Four hundred babies are having lunch.|しーっ。400匹の赤ちゃんが、お昼ごはん中なの。|b:overall t:bandana
+Bertil|ベルティル|M|mushroom taster|きのこの味見役|I have tasted every mushroom here once. Some of them, only once.|ここのきのこは全部、一度は食べた。二度目がないのもある。|b:vest t:straw
+Nettle|ネトル|g|hide and seek champion|かくれんぼの女王|They stopped looking for me on Monday. I am winning.|みんな、月曜にさがすのをやめたの。わたしの勝ち。|b:child t:leaf
+Oswin|オスウィン|m|spool turner|糸巻き職人|I turn wood into spools. The wood turns me into a happy man.|おれは木を糸巻きに変える。木は、おれを幸せ者に変える。|b:overall e:goatee
+Yara|ヤーラ|f|lullaby singer|子守歌の歌い手|My songs are so good that I have never seen the end of a concert.|歌がうますぎて、演奏会の最後まで起きてた人がいないの。|b:dress h:long
+Fenn|フェン|b|owl friend|フクロウの友だち|My owl says "who?" It is me! I tell him every night.|ぼくのフクロウ、「だれ（who）？」って鳴くんだ。ぼくだってば！|b:tee x:scarf
+Marten|マルテン|m|lantern carrier|ランタン運び|In the fog, walk toward the light. If the light walks, that is me.|霧の中では、光のほうへ歩くんだ。光が歩いてたら、それはおれ。|b:coat t:cap`,
+  mill: `
+Greta-Mae|グレタメイ|F|flax spinner|亜麻をつむぐ人|My hands know the way. I only bring them here every morning.|手が、やり方を知ってるの。わたしは毎朝、手を連れてくるだけ。|b:dress x:apron
+Willem|ウィレム|m|sail climber|羽根のぼり|From the top of the mill, all problems are the size of a sheep.|風車のてっぺんから見ると、悩みはみんな羊くらいの大きさだ。|b:overall t:bandana
+Tansy|タンジー|g|pinwheel maker|かざぐるま作りの子|If you run, it turns. If it turns, I have to run!|走るとまわるの。まわると、走らなくちゃ！|b:child t:bow
+Bastian|バスチアン|m|flour carrier|粉運び|I am not a ghost. I dropped a bag.|おばけじゃないよ。袋を落としたんだ。|b:tunic t:chef
+Ilse|イルゼ|f|kite pilot|たこの操縦士|The string is important. Freedom needs somewhere to come home to.|糸が大事なの。自由にも、帰る場所がいるでしょ。|b:jacket x:scarf
+Corny|コーニー|M|weather guesser|お天気当て|Rain tomorrow! Or not. I am right half of the time.|明日は雨じゃ！ あるいは、晴れじゃ。半分は当たる。|b:vest t:straw e:longbeard
+Jesper|イェスパー|b|sheep friend|羊の友だち|I count sheep at work, and then I cannot stay awake.|仕事で羊を数えてたら、ねむくて起きてられないんだ。|b:overall t:straw`,
+  paper: `
+Shiro|シロ|m|bark peeler|皮むき職人|Peel slowly. The tree is still getting used to the idea.|ゆっくりむくんだ。木のほうも、心の準備がいるからね。|b:tee t:bandana
+Kasane|カサネ|f|paper dyer|紙染め職人|Red over yellow, yellow over white. A good day has layers.|黄色に赤、白に黄色。いい一日は、重なってできてるの。|b:yukata h:buns
+Orla|オーラ|f|envelope folder|封筒折り|I made an envelope for a very long letter. A family of ducks lives in it.|とっても長い手紙のための封筒を作ったの。今はカモの一家が住んでる。|b:dress g
+Tetsuo|テツオ|M|water listener|水音を聞く人|The river says the same thing all day. I still ask it to repeat.|川は一日じゅう同じことを言う。それでも、もう一度と頼むんじゃ。|b:yukata e:longbeard
+Pleat|プリート|b|paper airplane pilot|紙飛行機のパイロット|My plane flew for nine seconds! Then it met a cow.|ぼくの飛行機、9秒もとんだ！ そのあと牛にあった。|b:tee t:cap
+Mina-Lou|ミナルー|g|sticker inventor|シール発明家|I put a star on your back. You are welcome.|せなかにお星さまはっといたよ。どういたしまして。|b:child t:bow
+Corwin|コーウィン|m|map corrector|地図を直す人|This river was drawn by a man who hated curves.|この川を描いたのは、曲線がきらいな人だね。|b:coat g x:satchel`,
+  booktree: `
+Alma|アルマ|f|storytime reader|読み聞かせの人|"And then..." That is as far as we get these days.|「それから……」。近ごろは、いつもここまでなの。|b:dress g
+Quentin|クエンティン|M|footnote expert|注釈の専門家|The story is good, but have you read the small letters?|物語もいいが、小さい字のほうは読んだかね？|b:robe g e:stache
+Lark|ラーク|g|picture book fan|絵本のファン|I cannot read yet, but the bear in this book is my friend.|まだ字は読めないけど、この本のくまさんは、おともだち。|b:child t:flower
+Edwin|エドウィン|m|ladder pusher|はしご係|Third shelf? Hold on. No, really, please hold on.|3段目の棚？ しっかりつかまって。いや、本当に、つかまってて。|b:vest x:tie
+Saffi|サッフィ|f|bookworm doctor|本の虫のお医者さん|This book has a small hole. The bookworm says it was delicious.|この本、小さな穴があるわ。本の虫いわく、「おいしかった」。|b:coat g
+Milo-Jan|ミロヤン|b|spoiler boy|ネタばらしの子|I know who did it! It was... It was... Aw, I forgot.|犯人、知ってるよ！ それはね……それは……あれ、わすれちゃった。|b:tee x:satchel
+Winifred|ウィニフレッド|F|dictionary reader|辞書を読む人|I am on the letter Q. It is a short but exciting chapter.|今、Qのところなの。短いけど、わくわくする章よ。|b:sweater g x:shawl
+Dante|ダンテ|m|poetry student|詩の学生|I found a word that rhymes with "orange." I was asleep.|orange と韻をふむ単語を見つけたんだ。夢の中でね。|b:coat x:scarf`,
+  glass: `
+Prisma|プリズマ|f|rainbow collector|虹あつめの人|The best rainbows come at four o'clock. They are always on time.|いちばんいい虹は、4時に来るの。時間に正確なのよ。|b:dress t:sun
+Gaston|ガストン|m|glass blower|ガラス吹き職人|One breath makes a cup. Two breaths make a vase. A sneeze makes a mess.|ひと息でコップ。ふた息で花びん。くしゃみで大さわぎ。|b:overall e:beard
+Flora-Bee|フローラビー|g|bee watcher|ハチを見る子|That bee is called Bee. They are all called Bee.|あのハチの名前はハチ。みんなハチ。|b:child t:flower
+Leopold|レオポルド|M|rose professor|ばらの教授|This rose has a Latin name. I call it Susan.|このばらには、ラテン語の名前がある。わしはスーザンと呼んどる。|b:vest t:bowler g
+Isa|イサ|f|window cleaner|窓ふき職人|There are nine hundred windows here. I know which one is winking.|ここの窓は900枚。どれがウインクしてるか、わかるの。|b:overall t:bandana
+Tobin|トービン|b|lemonade seller|レモネード売りの子|One lemonade, please pay with a joke.|レモネード1杯、お代はじょうだんでどうぞ。|b:tunic t:cap
+Celandine|セランディン|f|tea gardener|お茶の庭師|Talk to the plants. But do not ask them for advice.|植物には話しかけてあげて。でも、相談はしないこと。|b:overall t:straw`,
+  dye: `
+Kohaku|コハク|m|cloth washer|布すすぎの職人|The river takes the extra color, and gives it to the sunset.|川は余った色を持っていって、夕焼けに渡すのさ。|b:yukata t:bandana
+Akane|アカネ|f|red dyer|赤の染め師|Forty-eight blues? Please. I have fifty-one reds.|青が48種類？ あら。わたしの赤は51種類よ。|b:yukata h:long x:apron
+Hemlock|ヘムロック|M|stain remover|しみぬきの名人|Soup, ink, regret. I can remove the first two.|スープ、インク、後悔。最初の2つなら、落とせるぞ。|b:vest x:apron
+Suzu|スズ|g|puddle jumper|水たまりとびの子|My boots are red, blue and mud!|わたしの長ぐつ、赤と青と、どろ！|b:child
+Garnet|ガーネット|f|button dyer|ボタン染めの人|A new button can save an old coat.|新しいボタン1つで、古いコートは助かるの。|b:dress h:pony
+Ludo|ルド|m|cloth folder|布たたみの職人|Fold it in half. Now again. Now you have a pillow.|半分にたたんで。もう1回。ほら、まくらになった。|b:tunic h:curly
+Mireille|ミレイユ|F|pattern designer|模様を描く人|I draw one wave a day. In a year I will have a sea.|1日に波をひとつ描くの。1年たてば、海になるわ。|b:robe g`,
+  cape: `
+Galena|ガレナ|f|lighthouse keeper|灯台守|The light says only one thing, all night: "I am here."|明かりが、ひと晩じゅう言ってるのは、ひとつだけ。「ここにいるよ」。|b:coat t:cap x:scarf
+Selwyn|セルウィン|M|retired pirate|元海ぞく|I buried a treasure, and then I lost the map. It was my lunch.|宝をうめて、地図をなくした。中身は昼めしじゃった。|b:coat t:captain e:beard
+Myrtle|マートル|F|letter reader|手紙を読む人|He read me one letter a day. Now I read them back to him.|あの人は、1日1通、手紙を読んでくれたの。今は、わたしが読んであげる番。|b:dress x:shawl
+Perry|ペリー|b|wave shouter|波にさけぶ子|I said "Goodbye, ship!" but only "Good" came out.|「さよなら（Goodbye）、お船！」って言ったのに、「Good」しか出なかった。|b:tee t:cap
+Aurora|オーロラ|f|sunset painter|夕日の絵描き|The sun moves too fast. I have to paint with both hands.|お日さまは動くのが早すぎるの。両手で描かなくちゃ。|b:coat t:beret
+Dunstan|ダンスタン|m|bench tester|ベンチの品質係|I have been testing this one since spring. More tests are needed.|このベンチは、春から調べてるんだ。まだ調査が必要だな。|b:jacket h:quiff`,
+  stage: `
+Vivienne|ヴィヴィアン|f|costume maker|衣装係|The queen's dress is held together by one pin. Do not make her laugh.|女王のドレスは、ピン1本でとまってるの。笑わせちゃだめよ。|b:dress g x:apron
+Bartley|バートリー|m|stage tree|木の役の人|I play a tree. In act three, I play an older tree.|木の役をやってる。第3幕では、もっと年をとった木さ。|b:tee t:leaf
+Colette|コレット|f|dancer|踊り子|I have been spinning since the music did not stop. Please hold my hat.|音楽が終わらないから、ずっと回ってるの。帽子、持ってて。|b:dress h:buns
+Maximilian|マクシミリアン|M|theater critic|劇の批評家|It was wonderful! Probably. I am waiting for the end.|すばらしかった！ たぶんな。終わりを待っとるところじゃ。|b:jacket t:bowler g
+Poppet|ポペット|g|puppet master|人形つかいの子|He is not a sock. He is Sir Sock.|これはくつ下じゃないの。くつ下きょうなの。|b:child t:bow
+Rollo|ロロ|m|drum roll player|小太鼓の名手|Drrrrrrr... I am still waiting for the big moment. Drrrrrr...|ドロロロ……見せ場がまだ来ないんだ。ドロロロ……|b:vest h:afro
+Lucille|ルシール|F|ticket seller|切符売り|Front row, or behind the tall man? The second one is cheaper.|最前列？ それとも、背の高い人の後ろ？ 後ろのほうが安いわよ。|b:dress x:shawl
+Fitz|フィッツ|b|curtain puller|幕引きの子|I am so good at opening it! I have never tried the other one.|幕を開けるのは、すごくうまいんだ！ もう一つのほうは、やったことない。|b:overall t:cap`,
+};
 export const HELLO = { child: [['Hi, {n}!', '{n}、やっほー！'], ['Hey! Do you want to play?', 'ねえ！ 遊ばない？'], ['You came back!', 'また来てくれた！']], adult: [['Hello, {n}. How are you today?', 'こんにちは、{n}。調子はどう？'], ['Nice to see you, {n}.', '会えてうれしいよ、{n}。'], ['Good to see you again.', 'また会えたね。'], ['What a lovely day!', 'いい日だね！']], elder: [['Well, well. Hello there, {n}.', 'おやおや。こんにちは、{n}。'], ['Take your time, {n}.', 'ゆっくりしていきなさい、{n}。']] };
 export const RESIDENTS = [];
-for (const [region, set] of [['island', ISLAND], ['main', MAIN], ['isle', ISLE]]) for (const place in set) for (const l of set[place].trim().split('\n')) {
+for (const [region, set] of [['island', ISLAND], ['main', MAIN], ['isle', ISLE], ['tsumu', TSUMU]]) for (const place in set) for (const l of set[place].trim().split('\n')) {
   const [en, ja, age, job, jobJa, line, lineJa, hint = ''] = l.split('|'), o = { acc: [] };
   for (const t of hint.split(' ')) { if (t === 'g') o.glasses = 1; else { const [k, v] = t.split(':'); if (k === 'b') o.body = v; if (k === 't') o.hat = v; if (k === 'h') o.hair = v; if (k === 'e') o.beard = v; if (k === 'x') o.acc.push(v); } }
   RESIDENTS.push({ id: 'z' + RESIDENTS.length, region, place, en, ja, age, job, jobJa, line, lineJa, o });

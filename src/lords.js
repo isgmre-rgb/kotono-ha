@@ -1,5 +1,5 @@
 // 島のぬし。地方ごとに1体、いつも島じゅうを歩き回っているボスの表と、歩く道の決め方
-import { MK, MAIN2 } from './data2.js'; import { GEAR, ST, NEEDP } from './data3.js';
+import { MK, MAIN2 } from './data2.js'; import { GEAR, ST, NEEDP } from './data3.js'; import './data6.js';
 const l = (en, ja, ex) => ({ en, ja, ex });
 // model: monsters.js の姿、sc: 大きさ、mats: 専用の装備がそろったあとに増える素材、gear: このぬしの土地でだけ落ちる装備（上から順に手に入る）
 export const LORDS = {
@@ -9,6 +9,8 @@ export const LORDS = {
     l: [l('Who is blocking my road? I was in the middle of a very good walk!', 'おれの道をふさぐのは、だれだ？ いい散歩のとちゅうだったのに！', 'angry'), l('Fine. Your words against my fire!', 'いいだろう。おまえの言葉と、おれの炎で勝負だ！', 'angry')], l2: [l('Ha! That was better than a nap. Here, you earned it.', 'はっ！ 昼寝より楽しかったぞ。ほら、おまえのものだ。', 'happy')] },
   isle: { id: 'l_turtle', model: 'islandturtle', sc: 4, gear: ['w9b', 'a7b', 'c5b'], mats: { pearl: 2, obsidian: 2 },
     l: [l('I carry a small island on my back, and I walk around a big one.', '背中に小さな島をのせて、大きな島をひとめぐりしておるのじゃ。', 'normal'), l('Slow feet, quick words. Can you keep up with me?', '足はおそいが、言葉は速いぞ。ついてこられるかな？', 'angry')], l2: [l('Well done. Come and walk with me again.', '見事じゃ。また一緒に歩こう。', 'happy')] },
+  tsumu: { id: 'l_book', model: 'flutterbook', sc: 4, gear: ['w12b', 'a9b', 'c6b'], mats: { glassrose: 2, silk: 3 },
+    l: [l('I have one thousand pages, and nobody has ever reached the last one.', '吾輩は千ページある。最後まで読みとおした者は、まだ一人もおらぬ。', 'normal'), l('Open me, if you know enough words. Flap, flap!', '言葉に自信があるなら、開いてみたまえ。ばさ、ばさ！', 'angry')], l2: [l('You read me to the very end! Take this. I shall start again from page one.', '最後まで読んでくれたか！ これを受け取りたまえ。吾輩は、また1ページ目から始めるとしよう。', 'happy')] },
 };
 // 物語で戦ったボスが、ふたたび現れたときのせりふ
 export const AGAIN = { l: [l('We meet again... I still remember your words.', 'また会ったな……おまえの言葉は、まだ覚えている。', 'angry'), l('Show me how much they have grown.', 'どれほど育ったか、見せてみよ。', 'angry')], l2: [l('They grew... They really grew...', '育ったな……たしかに、育った……', 'sad')] };
@@ -17,16 +19,18 @@ Object.assign(MK, {
   l_tree: ['千年もくじい', 'Thousand-Year Tree', 12, 13, 150, [['crystal', 1, 2], ['oak', 1, 3], ['wisp', 1, 4]], '#7dbb4f'],
   l_dragon: ['大あばれ竜', 'Rampaging Dragon', 14, 13, 500, [['gold', 1, 2], ['amber', 1, 2], ['silver', 1, 3], ['moonflower', .5, 2]], '#2f9f94'],
   l_turtle: ['大島がめ', 'Great Island Turtle', 18, 13, 900, [['pearl', 1, 2], ['obsidian', 1, 3], ['coral', 1, 3], ['gold', .5, 2]], '#6fc06a'],
+  l_book: ['千ページの主', 'The Thousand-Page Tome', 24, 13, 1500, [['glassrose', 1, 2], ['washi', 1, 2], ['silk', 1, 4], ['gold', .5, 2]], '#a8604a'],
 });
 Object.assign(ST, {
-  l_tree: [10, 330, 29, 9, 'fire', 7.5, 150, 200, 'vine'], l_dragon: [40, 1250, 74, 35, 'ice', 7, 500, 220, 'charge'], l_turtle: [60, 2350, 107, 50, 'wind', 7, 900, 300, 'tide'],
+  l_tree: [10, 330, 29, 9, 'fire', 7.5, 150, 200, 'vine'], l_dragon: [40, 1250, 74, 35, 'ice', 7, 500, 220, 'charge'], l_turtle: [60, 2350, 107, 50, 'wind', 7, 900, 300, 'tide'], l_book: [80, 3700, 136, 64, 'fire', 7, 1500, 360, 'fold'],
 });
-Object.assign(NEEDP, { l_tree: 42, l_dragon: 112, l_turtle: 170 });
+Object.assign(NEEDP, { l_tree: 42, l_dragon: 112, l_turtle: 170, l_book: 228 });
 // 専用の装備。材料 (r) がないので、作ることはできない。番号の数字は強化にかかる費用の段階
 Object.assign(GEAR, {
   w2b: { k: 'w', ja: 'こもれびの剣', en: 'sunbeam sword', v: 25, el: 'light', reg: 'island' }, a2b: { k: 'a', ja: '年輪の鎧', en: 'tree ring armor', v: 15, look: 'bark', reg: 'island' }, c1b: { k: 'c', ja: 'どんぐりの守り', en: 'acorn charm', v: 0, fx: 'heal time', d: '正解するたびにHPが3回復し、制限時間が1.5秒のびる', reg: 'island' },
   w6b: { k: 'w', ja: '竜牙の大剣', en: 'dragon fang greatsword', v: 62, el: 'fire' }, a5b: { k: 'a', ja: '竜鱗の鎧', en: 'dragon scale armor', v: 38, look: 'scale' }, c4b: { k: 'c', ja: '竜のひとみ', en: 'dragon eye charm', v: 0, fx: 'crit star', d: '会心になる時間が1.5秒のび、詠唱ゲージが1.6倍たまる' },
   w9b: { k: 'w', ja: '海鳴りの剣', en: 'roaring sea sword', v: 88, el: 'wind' }, a7b: { k: 'a', ja: '島がめの甲羅鎧', en: 'turtle shell armor', v: 54, look: 'turtle' }, c5b: { k: 'c', ja: '島がめの守り', en: 'island turtle charm', v: 0, fx: 'echo heal', d: 'ときどき攻撃が2回とどき、正解するたびにHPが3回復' },
+  w12b: { k: 'w', ja: '千ページの大剣', en: 'thousand-page greatsword', v: 110, el: 'light' }, a9b: { k: 'a', ja: '革表紙の鎧', en: 'leather-bound armor', v: 70, look: 'tome' }, c6b: { k: 'c', ja: '読みかけの守り', en: 'half-read charm', v: 0, fx: 'crit heal', d: '会心になる時間が1.5秒のび、正解するたびにHPが3回復' },
 });
 export const LORDIDS = Object.values(LORDS).map(L => L.id);
 // その土地の物語でもう倒したボス
