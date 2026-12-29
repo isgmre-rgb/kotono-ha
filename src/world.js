@@ -3,7 +3,7 @@ import * as T from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { B, M, toon, noise, fbm, rng, ss, time, blob, tube } from './geo.js';
 import { glassMat, skyDome, SKY, waterReal, groundMat, ROCK, FRUIT } from './real.js'; import { farland } from './far.js';
-import { POPG, popBoulder, popOre, popLighthouse, popPaths, popGlass, PM, PB, popHouse, popTree, popBush, popRock, popTuft, popFlower, popFountain, popEmblem, popLamp, popStall, popPot, popAnvil, popBoard, popBarrel, popFence, popFlags } from './pop.js';
+import { headTop, dressShore } from './shores.js'; import { POPG, popBoulder, popOre, popLighthouse, popPaths, popGlass, PM, PB, popHouse, popTree, popBush, popRock, popTuft, popFlower, popFountain, popEmblem, popLamp, popStall, popPot, popAnvil, popBoard, popBarrel, popFence, popFlags } from './pop.js';
 const TAU = Math.PI * 2, C = T.Color;
 export let SIZE = 150; export const WATER = 0;
 const PLACES1 = {
@@ -14,7 +14,7 @@ export let PLACES = PLACES1; const P = PLACES1;
 let PATHS = [[0, 0, -14, -2], [-14, -2, -26, -6], [0, 0, 11.5, -6.2], [11.5, -6.2, 21, -21], [0, 0, -7, 13], [-7, 13, -13, 21], [0, 0, 15, 5], [15, 5, 28, 9], [0, 0, 1, -16], [1, -16, -5, -28], [-5, -28, -6, -38], [0, 0, 5, 20], [5, 20, 4, 44]];
 export function pathDist(x, z) { let m = 99; for (const [a, b, c, d] of PATHS) { const vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz))); m = Math.min(m, Math.hypot(x - a - vx * t, z - b - vz * t)); } return m; }
 const G = (x, z, cx, cz, r) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (r * r));
-function rawH(x, z) {
+function rawH(x, z, land = 1) {
   const a = Math.atan2(z, x), d = Math.hypot(x, z), sh = 54 + Math.sin(a * 3 + 1) * 2.4 + Math.sin(a * 5 + 2) * 1.8 + Math.sin(a * 9) * .8;
   let h = T.MathUtils.lerp(-4.5, 1.7, ss(sh + 3, sh - 11, d));
   const inl = ss(sh - 6, sh - 20, d), town = 1 - ss(13, 24, d);
@@ -25,7 +25,7 @@ function rawH(x, z) {
   const ld = Math.hypot((x - P.lake.x) * .92, z - P.lake.z) + Math.sin(a * 11) * .5; h = T.MathUtils.lerp(-2, h, ss(5.2, 9.6, ld));
   const flat = (cx, cz, r, y) => { h = T.MathUtils.lerp(y, h, ss(r * .6, r, Math.hypot(x - cx, z - cz))); };
   flat(0, 0, 17, 1.7); flat(24, -24, 8, 2.2); flat(-5.5, -40, 5, 5.8);
-  return h;
+  return land ? headTop('island', x, z, h) : h;
 }
 let N = 300, HM = new Float32Array((N + 1) * (N + 1));
 for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) HM[j * (N + 1) + i] = rawH((i / N - .5) * SIZE, (j / N - .5) * SIZE);
@@ -82,7 +82,7 @@ export function buildWorld(root, q) {
   const scene = new T.Group(); root.add(scene);
   const W = { big: [], small: [], lamps: {}, trees: [], rocks: [], spots: [], glows: [] }, R = rng(77);
   const gc = groundCanvas(); W.map = gc; const gt = new T.CanvasTexture(gc); gt.colorSpace = T.SRGBColorSpace; gt.anisotropy = 4;
-  const gg = new T.PlaneGeometry(SIZE, SIZE, 170, 170); gg.rotateX(-Math.PI / 2); { const p = gg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, terrainH(p.getX(i), p.getZ(i))); gg.computeVertexNormals(); }
+  const gg = new T.PlaneGeometry(SIZE, SIZE, 170, 170); gg.rotateX(-Math.PI / 2); { const p = gg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), h = terrainH(x, z), h0 = rawH(x, z, 0); p.setY(i, h - h0 > .12 ? h0 - .12 : h); } gg.computeVertexNormals(); }
   const ground = new T.Mesh(gg, groundMat(gt, null, { map: popPaths(pathDist), code: POPG, size: 128, w: 1.62, isle: 1 })); ground.receiveShadow = true; scene.add(ground); W.gpop = ground.material.userData.pop;
   // water
   const wm = W.water = waterMat(SIZE, '.24,.50,.46', '.34', '.06,.23,.29');
@@ -129,7 +129,7 @@ export function buildWorld(root, q) {
   for (const [x, z, v] of [[-24, -10.5, 0], [-28.5, -4, 1], [-32.5, -9.5, 2], [-35, -4, 0], [-31, -14, 3], [-36, -11, 1], [-25.5, -15, 2], [-32, 0, 0], [-38.5, -7, 3], [-27, 1.5, 2]]) { const big = v === 3, s = big ? 1.25 : 1.1; const m = new T.Mesh(tg[v], PM.leaf); m.castShadow = m.receiveShadow = true; m.scale.setScalar(s); m.position.set(x, H(x, z) - .08, z); m.rotation.y = R() * 6; scene.add(m); if (HD) treeLod(m, tg[v], tl[v], ts[v]); W.trees.push({ kind: 'tree', m, x, z, r: .55, big, low: big, c: solid(x, z, .5), s }); }
   const inst = [[], [], [], []]; let tries = 0;
   const put = (x, z, v, s) => { const l = [x, z, s]; inst[v].push(l); W.trees.push(l.n = { kind: 'tree', x, z, r: .55, big: v === 3, low: v === 3, c: solid(x, z, .42 * s), s }); };
-  while (inst.flat().length < 135 && tries++ < 6000) { const f = R() < .5, a = R() * TAU, r = f ? 7 + R() * 13 : 0; const x = f ? -33 + Math.cos(a) * r : (R() - .5) * 96, z = f ? -8 + Math.sin(a) * r : (R() - .5) * 96; if (!free(x, z, f ? 1.5 : 2.2)) continue; if (!f && (Math.hypot(x - 32, z - 10) < 14 || Math.hypot(x - 24, z + 24) < 9 || Math.hypot(x + 6, z + 41) < 8 || Math.hypot(x - 17, z - 29) < 6)) continue; if (W.trees.some(t => t.m && Math.hypot(t.x - x, t.z - z) < 2.5)) continue; if (Math.hypot(terrainH(x + 1, z) - terrainH(x, z), terrainH(x, z + 1) - terrainH(x, z)) > .8) continue; put(x, z, H(x, z) > 3 || z < -26 ? 3 : R() * 3 | 0, .85 + R() * .55); }
+  while (inst.flat().length < 135 && tries++ < 6000) { const f = R() < .5, a = R() * TAU, r = f ? 7 + R() * 13 : 0; const x = f ? -33 + Math.cos(a) * r : (R() - .5) * 96, z = f ? -8 + Math.sin(a) * r : (R() - .5) * 96; if (!free(x, z, f ? 1.5 : 2.2) || headTop('island', x, z, -9) > 0) continue; if (!f && (Math.hypot(x - 32, z - 10) < 14 || Math.hypot(x - 24, z + 24) < 9 || Math.hypot(x + 6, z + 41) < 8 || Math.hypot(x - 17, z - 29) < 6)) continue; if (W.trees.some(t => t.m && Math.hypot(t.x - x, t.z - z) < 2.5)) continue; if (Math.hypot(terrainH(x + 1, z) - terrainH(x, z), terrainH(x, z + 1) - terrainH(x, z)) > .8) continue; put(x, z, H(x, z) > 3 || z < -26 ? 3 : R() * 3 | 0, .85 + R() * .55); }
   const mat = new T.Matrix4(), qt = new T.Quaternion(), up = new T.Vector3(0, 1, 0), im = (geo, m, all, sh, fn, L) => { const ch = {}; for (const l of all) { const k = Math.floor(l[0] / 26) + ',' + Math.floor(l[1] / 26); (ch[k] ??= []).push(l); }
     for (const k in ch) { const list = ch[k], o = new T.InstancedMesh(geo, m, list.length); list.forEach((l, i) => { qt.setFromAxisAngle(up, l[3] ?? l[0] * 7.7); mat.compose(new T.Vector3(l[0], terrainH(l[0], l[1]) + (l[4] || -.08), l[1]), qt, new T.Vector3(l[2], l[2], l[2])); o.setMatrixAt(i, mat); if (l.n) { l.n.im = o; l.n.i = i; } if (fn) o.setColorAt(i, fn(l)); }); o.castShadow = sh; o.receiveShadow = true; o.computeBoundingSphere(); scene.add(o); if (L) treeLod(o, geo, L[0], L[1]); (sh ? W.big : W.small).push(o); } };
   inst.forEach((l, v) => l.length && im(tg[v], PM.leaf, l, true, null, HD && [tl[v], ts[v]]));
@@ -142,6 +142,7 @@ export function buildWorld(root, q) {
     for (let i = 0; i < 4; i++) b.box(1.35, .09, .18, w2, { p: [0, .27 - i * .012, .1 + i * .48], r: [0, (i % 3 - 1) * .06, 0] }); for (const s of [-1, 1]) b.box(.07, .1, 2.0, '#8d9bab', { p: [s * .45, .35, .8], r: [.02, 0, 0] }); add(b, x, z, -.72, -.2);
     { const k = new PB(), ct = new T.CylinderGeometry(.72, .5, .62, 4, 1, true).rotateY(Math.PI / 4); k.add(ct, '#7c8797', { p: [0, .72, 0], g: '#59616f', flat: 1, s: [1, 1, 1.25] }).box(.72, .06, .9, '#3a3440', { p: [0, .46, 0] }); for (const s of [-1, 1]) { k.box(1.1, .08, .08, '#5a4a40', { p: [0, 1.03, s * .64] }).box(.08, .08, 1.34, '#5a4a40', { p: [s * .52, 1.03, 0] }); for (const q of [-1, 1]) k.cyl(.17, .17, .08, '#8a8296', { p: [s * .45, .24, q * .38], r: [0, 0, 1.57] }, 14).cyl(.06, .06, .11, '#c9a24a', { p: [s * .45, .24, q * .38], r: [0, 0, 1.57] }, 8); } const [g2, g1] = ore; k.p.push(...[[g1, -.08, -.2, .42], [g2, .1, .25, .36]].map(([g, X, Z, s]) => { const q = g.clone(); q.scale(s, s, s); q.translate(X, .86, Z); return q; })); add(k, x - .5, z + .56, -.72, .16); } solid(x + .9, z - 1.1, 3.2); }
   const rl = []; for (let i = 0; rl.length < 46 && i < 900; i++) { const x = (R() - .5) * 104, z = (R() - .5) * 104; if (H(x, z) < .15 || pathDist(x, z) < 2.2 || Math.hypot(x, z) < 11 || circles.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1)) continue; const s = .35 + R() * .7; rl.push([x, z, s]); if (s > .6) solid(x, z, .7 * s); } im(popRock(), PM.prop, rl, true);
+  const SX = new PB();
   // fishing spots
   const rg = new T.RingGeometry(.35, .43, 28).rotateX(-Math.PI / 2); const spot = (x, z, big) => { const g = new T.Group(); for (let i = 0; i < 3; i++) { const m = new T.Mesh(rg, new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false })); m.renderOrder = 3; g.add(m); } const f = new B(); f.ball(1, big ? '#2b5f86' : '#2f7f96', { s: [.1, .03, .28] }, 10).cone(.12, .2, big ? '#2b5f86' : '#2f7f96', { p: [0, 0, -.33], r: [1.57, 0, 0], s: [1, 1, .3] }, 4); const fm = f.mesh(new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .55 })); fm.castShadow = false; fm.position.y = -.06; g.add(fm); g.position.set(x, .06, z); scene.add(g); W.spots.push({ kind: 'fish', m: g, f: fm, x, z, r: 1.3, big, s: 1 }); };
   for (const a of [-.6, .35, -1.6, 2.6]) { let r = 3; while (terrainH(P.lake.x + Math.cos(a) * (r + 1.5), P.lake.z + Math.sin(a) * (r + 1.5)) < -.1) r += .15; spot(P.lake.x + Math.cos(a) * r, P.lake.z + Math.sin(a) * r, a === 2.6); } spot(6.9, 55, true); spot(1.2, 53, false);
@@ -153,6 +154,7 @@ export function buildWorld(root, q) {
     const Q = rng(41), pc = ['#eba9ba', '#f7f2ea', '#efd98a', '#c3aedd', '#eeb795', '#a9cddd'].map(c => new C(c)); for (let i = 0, n = 0; n < 34 && i < 900; i++) { const x = (Q() - .5) * 46, z = (Q() - .5) * 46, d = pathDist(x, z), r0 = Math.hypot(x, z), c = n % 6; if (r0 < 8.6 || r0 > 23.5 || d < 2.5 || d > 4 && r0 > 10.5 || boxes.some(b => Math.hypot(b.x - x, b.z - z) < 3.9) || circles.some(b => Math.hypot(b.x - x, b.z - z) < b.r + .8)) continue; n++; for (let k = 0; k < 7; k++) { const a = k * 2.4, r = .2 * Math.sqrt(k) + .04; fin[n & 1].push([x + Math.cos(a) * r, z + Math.sin(a) * r, .95 + Q() * .35, Q() * 6, -.02, c]); } }
     fin.forEach((l, v) => { const [st, hd] = popFlower(v); im(st, PM.soft, l, false); im(hd, PM.soft, l, false, p => pc[p[5] ?? (noise(p[0] * .15, p[1] * .15 + 4) * 11 | 0) % 6]); });
   }
+  dressShore({ reg: 'island', H, scene, W, X: new Proxy({}, { get: () => () => SX }), im: (g, m, l, sh) => l.length && im(g, m, l, sh), solid, free, trailD: pathDist, rects: [[-44, 0, 10, 44], [22, 48, -46, -18], [-22, 12, -52, -28]], near: (x, z) => Math.hypot(x + 6, z + 44.5) > 4.6 && (Math.hypot(x - P.lake.x, z - P.lake.z) < 13 || Math.hypot(x - 36, z + 34) < 14 || Math.hypot(x + 6, z + 43) < 14), bank: [.42, .62], shore: [-62, 62, -62, 62, 130], sand: (x, z) => Math.abs(x - 4) < 6 && z > 36, woods: [-33, -8, 19, 150], water: [[P.lake.x, P.lake.z, 11]] }); if (SX.p.length) { const o = SX.mesh(PM.prop); scene.add(o); W.big.push(o); }
   // fences
   const fp = new PB(); const fence = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 1.4), a = Math.atan2(x1 - x0, z1 - z0); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, y = terrainH(x, z); popFence(fp, x, z, y, a, L / n, i === n); solid(x, z, .35); solid(x + (x1 - x0) / n / 2, z + (z1 - z0) / n / 2, .35); } }; fence(20, 8.6, 20, 18); fence(20, 18, 27, 23); fence(-16, 9, -11, 11); fence(9, 24, 12, 22.5); scene.add(fp.mesh());
   W.root = scene; W.name = 'island'; regHere('island');
