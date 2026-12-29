@@ -4,7 +4,7 @@
 
 ## Windows で遊ぶ
 
-[KotonohaIsland-6.3-windows.exe](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.3-windows.exe) をダウンロードして、ダブルクリックするだけです。インストールはいりません。
+[KotonohaIsland-6.4-windows.exe](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.4-windows.exe) をダウンロードして、ダブルクリックするだけです。インストールはいりません。
 
 - 有料の署名を付けていないので、初めて開くときに「WindowsによってPCが保護されました」と出ることがあります。「詳細情報」→「実行」で開けます
 - 記録は `%APPDATA%\KotonohaIsland\save.json` に入ります。スマホの記録とは別ですが、下の方法で引き継げます
