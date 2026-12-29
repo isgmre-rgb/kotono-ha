@@ -1,6 +1,16 @@
 // モンスター50種類。姿と動きは src/monsters/*.glb、名前・すみか・強さ・図鑑の文はこの表にある。
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
+import { HD as FINE } from './look.js'; import { TX, DETP, SKY } from './real.js';
+// 「最高」のとき: 目はつやつや、体は短い毛やざらつきを感じる質感にする
+function fineMat(m) {
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, TX, { skS: SKY.skS, skC: SKY.skC }); s.vertexShader = 'varying vec3 vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
+    s.fragmentShader = 'varying vec3 vO;uniform vec3 skS,skC;\n' + DETP + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+float hg=0.,ey=0.;{vec3 c=diffuseColor.rgb;float mx=max(c.r,max(c.g,c.b)),px=length(fwidth(vO)),far=clamp(1.5-px*70.,0.,1.);ey=1.-smoothstep(.015,.05,mx);vec3 n=normalize(cross(dFdx(vO),dFdy(vO))),w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;vec4 t=texture(tA,vec3(vO.zy*2.6,5.))*w.x+texture(tA,vec3(vO.xz*2.6,5.))*w.y+texture(tA,vec3(vO.xy*2.6,5.))*w.z;float f=n2(vec2(vO.x*34.+vO.z*27.,vO.y*13.))*.6+n2(vO.xy*61.+vO.z*37.)*.4,g=n2(vO.xy*3.+vO.z*2.3);diffuseColor.rgb*=1.+((f-.5)*.30+(g-.5)*.16+(t.a-.5)*.2)*far*(1.-ey);hg=(f*.0035+t.a*.003)*far*(1.-ey);}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.08,ey);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(hg>0.)normal=bumpN(-vViewPosition,normal,hg,faceDirection);')
+      .replace('#include <opaque_fragment>', `{vec3 V=normalize(vViewPosition),l=normalize((viewMatrix*vec4(skS,0.)).xyz);float rm=1.-abs(dot(normal,V));outgoingLight+=diffuseColor.rgb*(skC*(.18+.6*pow(max(0.,dot(-V,l)),3.))+.15)*pow(rm,2.4)*(1.-ey);}
+#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'monh';
+}
 // id|名前|英語名|タイプ|タイプの英語|すみか|レベル|弱点|落とすもの 確率 個数|色|図鑑の英文|訳
 const TABLE = {
   island: `
@@ -77,7 +87,7 @@ export function monster(id, sc) {
 class Monster {
   constructor(id, g) {
     this.kind = this.kind2 = id; this.mon = MON[id]; this.sc = 1; this.root = new T.Group(); this.m = g.scene; this.root.add(this.m); this.mix = new T.AnimationMixer(this.m); this.act1 = {}; for (const c of g.animations) this.act1[c.name] = this.mix.clipAction(c); this.mesh = [];
-    this.m.traverse(o => { if (o.isMesh) { o.geometry.userData.keep = true; o.frustumCulled = false; o.castShadow = true; this.mesh.push(o); } });
+    this.m.traverse(o => { if (o.isMesh) { o.geometry.userData.keep = true; o.frustumCulled = false; o.castShadow = true; this.mesh.push(o); if (FINE) fineMat(o.material); } });
   }
   fresh() { this.mix.stopAllAction(); this.now = null; this.act = null; this.actT = 0; this.hop = this.busy = false; this.m.scale.setScalar(1); this.clip('idle'); this.mix.update(Math.random() * 2); return this; }
   clip(k, fade = .15) { const a = this.act1[k], loop = k === 'idle' || k === 'move'; if (!a || a === this.now && loop) return; if (this.now && this.now !== a) this.now.fadeOut(fade); a.reset().setLoop(loop ? T.LoopRepeat : T.LoopOnce, Infinity); a.clampWhenFinished = !loop; if (this.now) a.fadeIn(fade); a.play(); this.now = a; }

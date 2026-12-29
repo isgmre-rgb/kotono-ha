@@ -1,5 +1,5 @@
 // physically based look: textures, sky, water, ground, buildings, plants, grass. Every texture comes from tools/bake_tex.mjs
-import * as T from 'three';
+import * as T from 'three'; import { HD } from './look.js'; import { WU, SSR } from './ultra.js';
 export const time = { value: 0 };
 const C = T.Color, TAU = Math.PI * 2, V = (x, y, z) => new T.Vector3(x, y, z);
 const NAMES = ['grass', 'dirt', 'rock', 'sand', 'pave', 'plaster', 'wood', 'cloth', 'water'];
@@ -8,7 +8,7 @@ const img = async u => { const i = new Image(); i.src = u; await i.decode(); ret
 export async function loadTex() {
   const D = window.TEX, n = 512, L = NAMES.length, a = new Uint8Array(n * n * 4 * L), b = new Uint8Array(n * n * 4 * L), I = await Promise.all(NAMES.flatMap(k => [img(D[k]), img(D[k + 'N'])]));
   NAMES.forEach((k, q) => { const A = px(I[q * 2], n), N = px(I[q * 2 + 1], n), o = q * n * n * 4; let m = 0; for (let i = 0; i < A.length; i += 4) { a[o + i] = A[i]; a[o + i + 1] = A[i + 1]; a[o + i + 2] = A[i + 2]; a[o + i + 3] = N[i + 2]; if (!(i & 60)) m += ((A[i] * .3 + A[i + 1] * .59 + A[i + 2] * .11) / 255) ** 2.2; } b.set(N, o); TX.tMean.value.push(m / (n * n / 16)); });
-  const arr = (d, s) => { const t = new T.DataArrayTexture(d, n, n, L); t.format = T.RGBAFormat; t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (s) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; }; TX.tA.value = arr(a, 1); TX.tN.value = arr(b);
+  const arr = (d, s) => { const t = new T.DataArrayTexture(d, n, n, L); t.format = T.RGBAFormat; t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = HD ? 16 : 8; if (s) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; }; TX.tA.value = arr(a, 1); TX.tN.value = arr(b);
   const P = px(await img(D.plant), 1024), Q = px(await img(D.plantA), 1024); for (let i = 0; i < P.length; i += 4) P[i + 3] = Q[i]; PL.image = { data: new Uint8Array(P.buffer), width: 1024, height: 1024 }; PL.colorSpace = T.SRGBColorSpace; PL.minFilter = T.LinearMipmapLinearFilter; PL.magFilter = T.LinearFilter; PL.generateMipmaps = true; PL.anisotropy = 4; PL.needsUpdate = true;
   const t = SKY.skM.value = new T.Texture(await img(D.cloud)); t.flipY = false; t.wrapS = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; delete window.TEX;
 }
@@ -81,21 +81,21 @@ ${SKYG}void main(){vec3 d=normalize(v);vec3 c=skyBase(d);float s=dot(d,skS);vec4
 #include <colorspace_fragment>
 }` }); const o = new T.Mesh(new T.SphereGeometry(r, 48, 32), m); o.renderOrder = -5; o.frustumCulled = false; return o;
 }
-let pm, es, rt; export function envLight(rd, scene) { if (!pm) { pm = new T.PMREMGenerator(rd); es = new T.Scene(); const d = skyDome(10); d.material.uniforms.env.value = 1; es.add(d); } const tm = rd.toneMapping; rd.toneMapping = T.NoToneMapping; const n = pm.fromScene(es, 0, .1, 40, { size: 64 }); rd.toneMapping = tm; rt?.dispose(); rt = n; scene.environment = n.texture; }
+let pm, es, rt; export function envLight(rd, scene) { if (!pm) { pm = new T.PMREMGenerator(rd); es = new T.Scene(); const d = skyDome(10); d.material.uniforms.env.value = 1; es.add(d); } const tm = rd.toneMapping; rd.toneMapping = T.NoToneMapping; const n = pm.fromScene(es, 0, .1, 40, { size: HD ? 256 : 64 }); rd.toneMapping = tm; rt?.dispose(); rt = n; scene.environment = n.texture; }
 // ---------------------------------------------------------------- water
 export function waterReal(size, hgt, shallow = '.115,.30,.27', dense = '.34', deep = '.010,.060,.098') { // shallow, dense: 浅いところの水の色と濃さ。deep: 深いところの色
   const hn = size > 200 ? 512 : 256, hd = new Uint8Array(hn * hn); for (let j = 0; j < hn; j++) for (let i = 0; i < hn; i++) hd[j * hn + i] = Math.max(0, Math.min(255, (hgt(((i + .5) / hn - .5) * size, ((j + .5) / hn - .5) * size) + 3) / 4 * 255));
   const ht = new T.DataTexture(hd, hn, hn, T.RedFormat); ht.magFilter = ht.minFilter = T.LinearFilter; ht.unpackAlignment = 1; ht.needsUpdate = true;
-  return new T.ShaderMaterial({ transparent: true, fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...SKY, ...TX, uT: time, hm: { value: ht }, day: { value: new C('#fff') } },
+  return new T.ShaderMaterial({ transparent: true, fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...SKY, ...TX, ...(HD ? WU : {}), uT: time, hm: { value: ht }, day: { value: new C('#fff') } },
     vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
     fragmentShader: `varying vec3 vW;uniform float uT;uniform sampler2D hm;uniform mediump sampler2DArray tN;
 #include <fog_pars_fragment>
-${SKYG}
+${SKYG}${HD ? SSR : ''}
 void main(){vec2 uv=vW.xz/${size.toFixed(1)}+.5;float d=3.-texture2D(hm,uv).r*4.;vec2 e=abs(uv-.5);d=mix(d,3.,smoothstep(.47,.5,max(e.x,e.y)));
 vec3 V=cameraPosition-vW;float ds=length(V);V/=ds;vec2 p=vW.xz;
 vec2 a=texture(tN,vec3(p*.045+uT*vec2(.010,.006),8.)).xy+texture(tN,vec3(p.yx*.11-uT*vec2(.012,.017),8.)).xy-1.;vec3 r3=texture(tN,vec3(p*.37+uT*vec2(-.03,.024),8.)).xyz;vec2 b=r3.xy-.5;
 float cl=smoothstep(.1,1.4,d);vec2 g=(a*.34+b*.30*exp(-ds*.02))*mix(.45,1.,cl);vec3 N=normalize(vec3(g.x,1.,g.y)*vec3(1.,1.+ds*.004,1.));
-float nv=max(dot(N,V),.0);float F=.02+.98*pow(1.-nv,5.);F=min(F,.86);vec3 R=reflect(-V,N);R.y=abs(R.y)+.012;R=normalize(R);vec3 rf=skyBase(R);vec4 k=cloudAt(R,2.5);rf=mix(rf,k.rgb,k.a*.75);
+float nv=max(dot(N,V),.0);float F=.02+.98*pow(1.-nv,5.);F=min(F,.86);vec3 R=reflect(-V,N);R.y=abs(R.y)+.012;R=normalize(R);vec3 rf=skyBase(R);vec4 k=cloudAt(R,2.5);rf=mix(rf,k.rgb,k.a*.75);${HD ? 'if(ds<160.){vec3 Rs=reflect(-V,normalize(mix(vec3(0.,1.,0.),N,.55)));Rs.y=abs(Rs.y)+.004;vec4 sr=ssr(vW+vec3(0.,.02,0.),normalize(Rs));rf=mix(rf,sr.rgb,sr.a*(1.-smoothstep(110.,160.,ds)));}' : ''}
 vec3 lit=skD*.75+skC*.55*max(skS.y,.1);vec3 body=mix(vec3(${shallow}),vec3(${deep}),smoothstep(-.1,2.2,d))*lit;vec3 c=mix(body,rf,F);
 float sp=max(dot(R,skS),0.);c+=skC*(pow(sp,900.)*26.+pow(sp,130.)*1.3)*(1.-skT*.8);
 float fl=d+sin(uT*.9+a.x*9.)*.07;float fo=smoothstep(.30,.02,fl)*smoothstep(.36,.62,r3.z+fl*-.35+.12)+smoothstep(.055,.0,abs(d-.52-sin(uT*.55+a.y*7.)*.16))*smoothstep(.45,.62,r3.z)*.6;c=mix(c,vec3(.86)*lit,clamp(fo,0.,.85));
@@ -104,6 +104,11 @@ gl_FragColor=vec4(c,clamp(mix(${dense},.97,smoothstep(0.,1.5,d))+F*.4+fo*.4,0.,1
 #include <colorspace_fragment>
 }` });
 }
+// 「最高」のときの地面: 芝・土・砂・石の細かい模様と凹凸を、丸い模様の上に重ねる
+const HDG = `vec2 hdn=vec2(0.);float hdr=.95;{float gn=smoothstep(.01,.05,pc.g-max(pc.r,pc.b)),l=dot(pc,vec3(.3,.59,.11)),stt=(1.-gn)*(1.-smoothstep(.30,.48,(max(pc.r,max(pc.g,pc.b))-min(pc.r,min(pc.g,pc.b)))/max(.01,max(pc.r,pc.g))));float fz=clamp(1.3-length(fwidth(p))*5.,0.,1.);
+vec4 A=texture(tA,vec3(p*.62,0.)),B1=texture(tA,vec3(p*.55,3.)),B2=texture(tA,vec3(p*.9,1.)),C1=texture(tA,vec3(p*.7,2.));vec3 nA=texture(tN,vec3(p*.62,0.)).xyz*2.-1.,nB=texture(tN,vec3(p*.55,3.)).xyz*2.-1.,nC=texture(tN,vec3(p*.7,2.)).xyz*2.-1.,nD=texture(tN,vec3(p*.9,1.)).xyz*2.-1.;const vec3 lw=vec3(.3,.59,.11);
+float a=dot(A.rgb,lw)/tMean[0],b=mix(dot(B1.rgb,lw)/tMean[3],dot(B2.rgb,lw)/tMean[1],.45),c=dot(C1.rgb,lw)/tMean[2];float t=mix(mix(b,c,stt),a,gn);pc*=mix(1.,clamp(t,.45,1.7),mix(mix(.50,.42,stt),.62,gn)*fz);pc*=1.+(n2(p*.9)*.6+n2(p*2.7)*.4-.5)*.16;
+hdn=mix(mix(nB.xy*.55+nD.xy*.35,nC.xy*.5,stt),nA.xy*.5,gn)*fz;hdr=mix(mix(.92,.70,stt),.95,gn)-.12*(t-1.)*fz;float wet=smoothstep(.34,.04,vWp.y)*(1.-gn);pc*=1.-.42*wet;hdr=mix(hdr,.24,wet);}`;
 // ---------------------------------------------------------------- ground: the painted map only says what grows where, the textures do the rest
 export function groundMat(map, city, pop) { // pop: 別の模様で塗るときの { map, code }
   const m = new T.MeshStandardMaterial({ map, roughness: .95, metalness: 0, envMapIntensity: .75 });
@@ -119,8 +124,8 @@ vec3 gt=mix(vec3(1.),c0/max(lu,.02)*vec3(1.05,.86,.8),.42)*mix(.70,1.18,mac);vec
 vec3 da=D.rgb*mix(.82,1.12,mac)*mix(vec3(1.),c0/max(lu,.02),.35);vec3 sa=texture(tA,vec3(p*.5,3.)).rgb;da=mix(da,sa*.95*mix(vec3(1.),c0/max(lu,.02),.25),br*.9);
 vec3 ka=K.rgb*mix(vec3(1.),c0/max(lu,.02),.4)*mix(.8,1.12,mac)*(stp>.5?.95:1.);ka=mix(ka,c0*c0*1.05*(.72+.56*K.a),cm*.8);
 diffuseColor.rgb=ga*wg+da*dr+ka*(pv+rk)+vec3(.80,.85,.92)*(.93+.07*ph)*sn;
-vec3 dtn=(gn*wg+dn*dr+kn*(pv+rk)*(1.-cm*.5)+vec3(.5,.5,.5)*sn)*2.-1.;float rgh=.96-.10*(pv+rk)-.25*sn;float wetk=smoothstep(.42,.05,vWp.y)*(1.-wg);diffuseColor.rgb*=1.-.45*wetk;rgh=mix(rgh,.35,wetk*.8);${pop ? '\nfloat pk;{vec3 pc=popGround(p,length(fwidth(p))*.7,vWp.y,vUp,c0,pk);diffuseColor.rgb=mix(diffuseColor.rgb,pc,pk);dtn*=1.-pk;rgh=mix(rgh,.95,pk);}' : ''}`)
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rgh;').replace('#include <normal_fragment_maps>', '{vec3 nw=normalize((vec4(normal,0.)*viewMatrix).xyz);nw=normalize(nw+vec3(dtn.x,0.,dtn.y)*1.05);normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}'); }; if (pop) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*(skD*.5+skC*.1)*.30*pk;\n#include <opaque_fragment>'); }; } m.customProgramCacheKey = () => 'ground' + (city ? 1 : 0) + (pop ? 'p' + pop.code.length : ''); return m;
+vec3 dtn=(gn*wg+dn*dr+kn*(pv+rk)*(1.-cm*.5)+vec3(.5,.5,.5)*sn)*2.-1.;float rgh=.96-.10*(pv+rk)-.25*sn;float wetk=smoothstep(.42,.05,vWp.y)*(1.-wg);diffuseColor.rgb*=1.-.45*wetk;rgh=mix(rgh,.35,wetk*.8);${pop ? `\nfloat pk;{vec3 pc=popGround(p,length(fwidth(p))*.7,vWp.y,vUp,c0,pk);${HD ? HDG : ''}diffuseColor.rgb=mix(diffuseColor.rgb,pc,pk);dtn*=1.-pk;${HD ? 'dtn.xy+=hdn;' : ''}rgh=mix(rgh,${HD ? 'hdr' : '.95'},pk);}` : ''}`)
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rgh;').replace('#include <normal_fragment_maps>', '{vec3 nw=normalize((vec4(normal,0.)*viewMatrix).xyz);nw=normalize(nw+vec3(dtn.x,0.,dtn.y)*1.05);normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}'); }; if (pop) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*(skD*.5+skC*.1)*.30*pk;\n#include <opaque_fragment>'); }; } m.userData.pop = pop; m.customProgramCacheKey = () => 'ground' + (city ? 1 : 0) + (pop ? 'p' + pop.code.length : ''); return m;
 }
 // ---------------------------------------------------------------- grass that follows the player
 export function grassField(n, L = 46) {

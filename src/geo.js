@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { real, leafMat, bladeMat, grade, matId, time } from './real.js'; export { time };
+import { refine } from './hd.js'; import { real, leafMat, bladeMat, grade, matId, time } from './real.js'; export { time };
 export const toon = (o = {}, sway = 0, rim = 0) => real(o, sway, rim > .5 ? .5 : 0);
 export const M = { prop: real(), leaf: leafMat(), grass: bladeMat(), char: real({ roughness: .8 }) };
 export function outlineMat() { return new T.MeshBasicMaterial({ visible: false }); } // no drawn outlines in the realistic look
@@ -9,6 +9,7 @@ export class B {
   constructor() { this.p = []; }
   // o: p position, r euler, s scale, g second colour at the bottom, m extra matrix, ao(x, y, z) colour factor in local space
   add(geo, color, o = {}) {
+    if (!o.flat) { const s = o.s ?? 1; geo = refine(geo, Array.isArray(s) ? Math.max(...s) : s); }
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     const kind = o.t ?? matId(color), GR = o.gr || (kind === 11 ? [.9, .8] : [.66, .74]);

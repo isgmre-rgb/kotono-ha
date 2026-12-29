@@ -1,7 +1,7 @@
 // 絵本風の住人。部品 (people.bin) を組み合わせて、1人につき描画1回のモデルを作る。
 import * as T from 'three';
 import raw from './people.bin';
-import { rng, ss } from './geo.js';
+import { rng, ss } from './geo.js'; import { HD as FINE } from './look.js'; import { TX, DETP, SKY } from './real.js';
 const SLOT = ['skin', 'cheek', 'eye', 'white', 'hair', 'mouth', 'a', 'b', 'c', 'd', 'p', 'shoe', 'sole', 'hat', 'band', 'metal', 'brow', 'iris', 'pupil', 'gear', 'geart'];
 // 部品ファイルを読む。1つの部品は [頂点の始まり, 頂点数, 面の始まり, 面数, 遠くの面の始まり, 遠くの面数, 元データ]
 export function readParts(raw) {
@@ -45,6 +45,21 @@ export function lookOf(r) {
 const RESIDENTS_BY = {}; export const enroll = list => list.forEach(r => { RESIDENTS_BY[r.en] = r; });
 export const folkMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0 });
 folkMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vColor.rgb;').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.)*.22;\n#include <opaque_fragment>'); };
+// 「最高」のとき: 肌・目・髪・布・革・金具を見分けて、それぞれの質感を描く
+if (FINE) { const f0 = folkMat.onBeforeCompile; folkMat.onBeforeCompile = s => { f0(s); Object.assign(s.uniforms, TX, { skS: SKY.skS, skC: SKY.skC }); s.vertexShader = 'attribute float aS;flat varying float vS;varying vec3 vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS;vO=position;');
+  s.fragmentShader = 'flat varying float vS;varying vec3 vO;uniform vec3 skS,skC;\n' + DETP + s.fragmentShader.replace('diffuseColor.rgb*=vColor.rgb;', `diffuseColor.rgb*=vColor.rgb;
+float hg=0.,rg=.82,mt=0.,kSk=0.,kHr=0.,kCl=0.;{int k=int(vS+.5);float px=length(fwidth(vO)),far=clamp(1.5-px*110.,0.,1.);vec3 n=normalize(cross(dFdx(vO),dFdy(vO))),w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;
+if(k<2||k==5){kSk=1.;rg=.50;float m=n2(vO.xy*60.)*.5+n2(vO.zy*95.)*.5;diffuseColor.rgb*=1.+(m-.5)*.05*far;}
+else if(k==2||k==3||k==17||k==18){rg=.07;}
+else if(k==4||k==16){kHr=1.;rg=.44;float a=atan(vO.x,vO.z+.02),s=n2(vec2(a*46.+vO.y*9.,vO.y*5.))*.6+n2(vec2(a*120.-vO.y*14.,vO.y*9.))*.4;float s2=n2(vec2(a*17.,vO.y*2.5));diffuseColor.rgb*=mix(1.,(.62+.62*s)*(.86+.28*s2),max(far,.35));hg=s*.0013*far;}
+else if(k==9||k==11||k==12){rg=.46;vec4 t=texture(tA,vec3(vO.zy*5.,2.))*w.x+texture(tA,vec3(vO.xz*5.,2.))*w.y+texture(tA,vec3(vO.xy*5.,2.))*w.z;diffuseColor.rgb*=mix(1.,.72+.56*t.a,far);hg=t.a*.0028*far;rg+=.22*(t.a-.5);}
+else if(k==15||k==19){rg=.30;mt=.72;float s=n2(vO.xy*26.)*.6+n2(vO.zy*70.)*.4;diffuseColor.rgb*=.86+.28*s;rg+=.16*(s-.5);}
+else{kCl=1.;rg=.92;vec4 t=texture(tA,vec3(vO.zy*7.,7.))*w.x+texture(tA,vec3(vO.xz*7.,7.))*w.y+texture(tA,vec3(vO.xy*7.,7.))*w.z;float wr=n2(vec2(vO.x*13.+vO.z*9.,vO.y*7.))*.6+n2(vO.xy*24.+vO.z*11.)*.4;diffuseColor.rgb*=mix(1.,t.r/tMean[7]*.35+.65,far*.9)*(.88+.24*wr);hg=(t.a*.0016+wr*.0065)*far;}}`)
+  .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rg;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mt;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(hg>0.)normal=bumpN(-vViewPosition,normal,hg,faceDirection);')
+  .replace('#include <opaque_fragment>', `{vec3 V=normalize(vViewPosition),l=normalize((viewMatrix*vec4(skS,0.)).xyz),up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);float lt=dot(reflectedLight.directDiffuse,vec3(.33))/max(.02,dot(diffuseColor.rgb,vec3(.33))),nl=dot(normal,l),rm=1.-abs(dot(normal,V));
+outgoingLight+=kSk*diffuseColor.rgb*vec3(.55,.17,.09)*skC*(smoothstep(-.45,.15,nl)*(1.-smoothstep(.15,.75,nl))*.34+pow(max(0.,dot(-V,l)),4.)*rm*.6);
+vec3 h=normalize(l+V),tg=normalize(up-normal*dot(up,normal));float th=dot(tg,h),sp=pow(sqrt(max(0.,1.-th*th)),70.)*smoothstep(-.1,.5,nl);outgoingLight+=kHr*(diffuseColor.rgb*1.6+.05)*skC*sp*.55*smoothstep(0.,.3,lt+.1);outgoingLight+=kCl*diffuseColor.rgb*(skC*.2+.2)*pow(rm,2.6)*.55;}
+#include <opaque_fragment>`); }; folkMat.customProgramCacheKey = () => 'folkh'; }
 function rig(L) { const B = BODIES[L.body], sh = B.sh || [94, 572], hip = B.hip || [56, 335], neck = B.neck || 640, w = L.w, k = B.kid ? .76 : 1; return { sh: [sh[0] * w, sh[1]], hip: [hip[0] * w, hip[1]], neck, el: [45 * k, -105 * k], knee: hip[1] > 300 ? -175 : hip[1] > 220 ? -130 : -90, k, hd: L.hd * (B.kid ? 1.02 : 1) }; }
 function buildGeo(L) {
   const G = rig(L), S = L.h * MM, hd = G.hd, jobs = [], add = (n, f, flip, w) => { if (!PT[n]) throw new Error('no part ' + n); jobs.push([PT[n], f, flip, w]); };
@@ -61,10 +76,10 @@ function buildGeo(L) {
 }
 // 部品をひとつの形にまとめる。jobs = [部品, 位置の関数, 左右反転, 骨の重み (y, x, z), 色の差しかえ]
 export function assemble(jobs, colors, S) {
-  let nv = 0, hi = 0, lo = 0; for (const [p] of jobs) { nv += p[1]; hi += p[3]; lo += p[5]; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new (nv > 65535 ? Uint32Array : Uint16Array)(hi + lo), palOf = c => SLOT.map(k => lin(c[k] || '#ffffff').map(v => Math.round(Math.sqrt(v) * 255))), base = palOf(colors);
-  let v = 0, a = 0, b = hi; for (const [p, f, flip, w, own] of jobs) { const [v0, n, i0, ni, j0, nj, { pos: POS, idx: IDX, nor: NOR, slot: SLT }] = p, pal = own ? palOf({ ...colors, ...own }) : base; for (let i = 0; i < n; i++) { const s = v0 + i, d = v + i, q = f(POS[s * 3] / 10, POS[s * 3 + 1] / 10, POS[s * 3 + 2] / 10); P[d * 3] = q[0] * S; P[d * 3 + 1] = q[1] * S; P[d * 3 + 2] = q[2] * S; N[d * 4] = flip ? -NOR[s * 3] : NOR[s * 3]; N[d * 4 + 1] = NOR[s * 3 + 1]; N[d * 4 + 2] = NOR[s * 3 + 2]; const c = pal[SLT[s]]; C[d * 4] = c[0]; C[d * 4 + 1] = c[1]; C[d * 4 + 2] = c[2]; C[d * 4 + 3] = 255; const r = w(q[1], q[0], q[2]); J[d * 4] = r[0][0]; W[d * 4] = Math.round(r[0][1] * 255); let left = 255 - W[d * 4]; for (let k = 1; k < r.length; k++) { J[d * 4 + k] = r[k][0]; left -= W[d * 4 + k] = k === r.length - 1 ? left : Math.min(left, Math.round(r[k][1] * 255)); } }
+  let nv = 0, hi = 0, lo = 0; for (const [p] of jobs) { nv += p[1]; hi += p[3]; lo += p[5]; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), SL = FINE && new Uint8Array(nv), I = new (nv > 65535 ? Uint32Array : Uint16Array)(hi + lo), palOf = c => SLOT.map(k => lin(c[k] || '#ffffff').map(v => Math.round(Math.sqrt(v) * 255))), base = palOf(colors);
+  let v = 0, a = 0, b = hi; for (const [p, f, flip, w, own] of jobs) { const [v0, n, i0, ni, j0, nj, { pos: POS, idx: IDX, nor: NOR, slot: SLT }] = p, pal = own ? palOf({ ...colors, ...own }) : base; for (let i = 0; i < n; i++) { const s = v0 + i, d = v + i, q = f(POS[s * 3] / 10, POS[s * 3 + 1] / 10, POS[s * 3 + 2] / 10); P[d * 3] = q[0] * S; P[d * 3 + 1] = q[1] * S; P[d * 3 + 2] = q[2] * S; N[d * 4] = flip ? -NOR[s * 3] : NOR[s * 3]; N[d * 4 + 1] = NOR[s * 3 + 1]; N[d * 4 + 2] = NOR[s * 3 + 2]; const c = pal[SLT[s]]; if (SL) SL[d] = SLT[s]; C[d * 4] = c[0]; C[d * 4 + 1] = c[1]; C[d * 4 + 2] = c[2]; C[d * 4 + 3] = 255; const r = w(q[1], q[0], q[2]); J[d * 4] = r[0][0]; W[d * 4] = Math.round(r[0][1] * 255); let left = 255 - W[d * 4]; for (let k = 1; k < r.length; k++) { J[d * 4 + k] = r[k][0]; left -= W[d * 4 + k] = k === r.length - 1 ? left : Math.min(left, Math.round(r[k][1] * 255)); } }
     const put = (o, m, t) => { for (let i = 0; i < m; i += 3) { I[t + i] = IDX[o + i] + v; I[t + i + 1] = IDX[o + i + (flip ? 2 : 1)] + v; I[t + i + 2] = IDX[o + i + (flip ? 1 : 2)] + v; } }; put(i0, ni, a); put(j0, nj, b); a += ni; b += nj; v += n; }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); g.userData.lod = [[0, hi], [hi, lo]]; return g;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); if (SL) g.setAttribute('aS', new T.BufferAttribute(SL, 1)); g.setIndex(new T.BufferAttribute(I, 1)); g.userData.lod = [[0, hi], [hi, lo]]; return g;
 }
 const legK = (L, G) => { const ref = L.leg === 'l_shoe' ? 270 : L.leg === 'l_child' ? 205 : 335; return G.hip[1] / ref; };
 export class Folk {

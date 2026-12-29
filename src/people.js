@@ -1,4 +1,4 @@
-import { NEW } from './look.js'; const RIDEZ = NEW ? .98 : .5; // 乗ったときの足の開き
+import { NEW, HD as HDL } from './look.js'; const RIDEZ = NEW ? .98 : .5; // 乗ったときの足の開き
 import * as T from 'three';
 import { B, M, outlineMat, toon, ss, tube } from './geo.js';
 import { hatB, toolB, EX } from './chars.js';
@@ -14,7 +14,7 @@ diffuseColor.rgb*=mix(1.,ch.r/.62*(.80+.32*wr),isC);diffuseColor.rgb*=mix(1.,.45
 const V = (x, y, z) => new T.Vector3(x, y, z), sh = (c, k) => '#' + new T.Color(c).multiplyScalar(k).getHexString(), li = (c, k) => '#' + new T.Color(c).lerp(new T.Color('#fff'), k).getHexString();
 const [HIP, SPN, HD, UL, FL, UR, FR, TL, SL, TR, SR, HAIR, CAPE] = Array.from({ length: 13 }, (_, i) => i);
 // ---- geometry helpers
-let HQ = 0; // hero and close-ups get finer curves
+let HQ = HDL ? 1 : 0; // hero and close-ups get finer curves
 // rounded profile through the rings: y stays put, radii and centres follow a smooth curve
 function sm(r, k = 3) { if (!HQ) k--; if (k < 2) return r; const out = [], sl = (i, c) => { const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)]; return ((b[c] || 0) - (a[c] || 0)) / ((b[0] - a[0]) || 1); }; for (let i = 0; i < r.length - 1; i++) for (let j = 0; j < k; j++) { const t = j / k, a = r[i], b = r[i + 1], h = b[0] - a[0], q = [a[0] + h * t]; for (let c = 1; c < 5; c++) { const p0 = a[c] || 0, p1 = b[c] || 0; q.push((2 * t ** 3 - 3 * t * t + 1) * p0 + (t ** 3 - 2 * t * t + t) * h * sl(i, c) + (3 * t * t - 2 * t ** 3) * p1 + (t ** 3 - t * t) * h * sl(i + 1, c)); } out.push(q); } out.push(r[r.length - 1]); return out; }
 // the part of a garment between two heights, so that trims and panels sit exactly on the cloth below them
@@ -70,7 +70,7 @@ function hairParts(b, style, col, o) {
 function beard(b, col, full) { const lt = li(col, .1), dk = sh(col, .8); b.w = HD; if (full) { for (let i = 0; i < 11; i++) { const a = (i - 5) * .26, q = hd(Math.sin(a) * .9, -.52, Math.cos(a) * .85, 1.03); b.add(strand([q, [q[0] * 1.0, q[1] - .05, q[2] + .018], [q[0] * .75, q[1] - .13, q[2] + .012], [q[0] * .3, q[1] - .2 + Math.abs(a) * .06, q[2] * .95]], .036, .5, V(0, HC - .05, 0), 7), i % 2 ? lt : col, { g: dk }); } for (const s of [-1, 1]) b.add(strand([[s * .004, HC - .092, .178], [s * .035, HC - .09, .172], [s * .068, HC - .115, .148]], .015, .6), lt, { g: col }); } else { const h0 = headMesh(0, 1), g = h0.clone(), p = g.attributes.position; g.userData = {}; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i) + 1.37 - HC, Z = p.getZ(i), a = Math.abs(X), line = a > .1 ? -.03 : -.1 - .036 * Math.max(0, 1 - (a / .052) ** 2) + Math.max(0, a - .05) * 1.3, on = Z > -.035 && Y < line && !(a < .03 && Y > -.137), k = on ? 1 : 0; const n = h0.attributes.normal; p.setXYZ(i, on ? X + n.getX(i) * .0042 : X * .93, HC + (on ? Y + n.getY(i) * .0042 : Y * .93), on ? Z + n.getZ(i) * .0042 : Z * .9); } g.computeVertexNormals(); b.add(g, col, { g: dk }); } }
 // ---- body and clothes
 function buildBody(o) {
-  HQ = o.hd ? 1 : 0; const b = new SB(), male = !o.lash, kid = o.h < .9, hoo = o.fit === 'hoodie', sx = hoo ? (male ? .172 : .148) : male ? .158 : .138, fit = o.fit || (o.robe ? 'robe' : o.armor ? 'armor' : o.apron ? (male ? 'work' : 'dress') : o.lash ? 'skirt' : 'coat'), top = o.top, tk = sh(top, .74), tl = li(top, .1), pt = o.pants, pk = sh(pt, .75), skin = o.skin, sk = warm(skin, .75), bt = o.boots, tr = o.trim; o._sx = sx;
+  HQ = o.hd || HDL ? 1 : 0; const b = new SB(), male = !o.lash, kid = o.h < .9, hoo = o.fit === 'hoodie', sx = hoo ? (male ? .172 : .148) : male ? .158 : .138, fit = o.fit || (o.robe ? 'robe' : o.armor ? 'armor' : o.apron ? (male ? 'work' : 'dress') : o.lash ? 'skirt' : 'coat'), top = o.top, tk = sh(top, .74), tl = li(top, .1), pt = o.pants, pk = sh(pt, .75), skin = o.skin, sk = warm(skin, .75), bt = o.boots, tr = o.trim; o._sx = sx;
   // head, ears, neck
   b.sks = new Set([skin]); b.w = HD; for (const s of [-1, 1]) { b.add(new T.SphereGeometry(1, 12, 9), skin, { p: [s * .163, HC - .028, -.008], s: [.017, .036, .026], r: [0, s * .35, s * -.12] }).add(new T.SphereGeometry(1, 8, 6), sk, { p: [s * .176, HC - .026, .003], s: [.008, .021, .014], sk: 1 }); if (o.ear) b.add(new T.OctahedronGeometry(.012), o.ear, { p: [s * .176, HC - .078, 0], s: [1, 1.7, 1] }); }
   b.add(loft([[1.265, .062, .058], [1.32, .05, .05, 0, -.004], [1.36, .049, .049, 0, -.004], [1.42, .052, .052, 0, -.004]], 18, { nocap: 1 }), warm(skin, 1.1), { g: skin, sk: 1, w: (x, y) => { const t = ss(1.3, 1.39, y); return [[SPN, 1 - t], [HD, t]]; } });
