@@ -167,7 +167,7 @@ vec3 popGround(vec2 p,float px,float y,float up,vec3 c0,out float k){
  return max(vec3(0.),mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.02))*vec3(.55,.53,.52);}
 `;
 // 広い土地の地面：塗った地図の色をそのまま使い、道のふちと葉っぱの模様だけ細かく描き足す。w: 道の半分の幅
-export const POPM = (size, w, city, extra = '') => `
+export const POPM = (size, w, city) => `
 float leafD(vec2 q,float l,float w){float r=(l*l+w*w)/(2.*w);return length(vec2(abs(q.x)+r-w,q.y))-r;}
 vec3 popGround(vec2 p,float px,float y,float up,vec3 c0,out float k){
  k=1.;float aa=px*1.2+.004,cm=0.;vec3 g=c0;
@@ -178,7 +178,7 @@ vec3 popGround(vec2 p,float px,float y,float up,vec3 c0,out float k){
  float pd=texture2D(popMap,p/${size.toFixed(1)}+.5).r*4.+(n2(p*.7)-.5)*.22,e=pd-${w.toFixed(2)};
  if(e<.6&&y>-.05){vec3 s=mix(${g3('#f0dcb4')},${g3('#f6e8cb')},smoothstep(.4,.62,n2(p*.8+4.)));float l=dot(g,vec3(.33));s=mix(s,mix(s,g,.72),smoothstep(.26,.12,l)*(1.-gr));s=mix(s,mix(s,g,.45),smoothstep(.70,.82,l));{vec2 c=p/.62,i=floor(c),f=fract(c)-.5;f+=(vec2(h2(i+4.),h2(i+6.))-.5)*.5;s=mix(s,s*(h2(i+2.)>.5?.88:1.1),smoothstep(aa,-aa,(length(f*vec2(1.,1.35))-.10*h2(i+7.)-.04)*.62)*step(.55,h2(i+9.)));}
   g=mix(s*mix(.86,1.,smoothstep(0.,-.32,e)),g*mix(1.1,1.,smoothstep(0.,.22,e)),smoothstep(-aa,aa,e));}
-${city ? ' {vec2 cu=(p-vec2(0.,82.))/118.+.5;vec3 cc=texture2D(cityMap,vec2(cu.x,1.-cu.y)).rgb;float cr=length(p-vec2(0.,70.));vec2 h=vec2(abs(p.x),p.y);cm=max(smoothstep(51.6,51.2,cr),step(h.x,34.)*step(118.,h.y)*step(h.y,139.));g=mix(g,cc,cm);}\n' : ''}${extra} return max(vec3(0.),g)*vec3(.55,.53,.52);}
+${city ? ' {vec2 cu=(p-vec2(0.,82.))/118.+.5;vec3 cc=texture2D(cityMap,vec2(cu.x,1.-cu.y)).rgb;float cr=length(p-vec2(0.,70.));vec2 h=vec2(abs(p.x),p.y);cm=max(smoothstep(51.6,51.2,cr),step(h.x,34.)*step(118.,h.y)*step(h.y,139.));g=mix(g,cc,cm);}\n' : ''} return max(vec3(0.),g)*vec3(.55,.53,.52);}
 `;
 // ---------------------------------------------------------------- 大陸とヒビキ島の部品
 export const popPalm = lo => { // 大きな葉がたれる、ずんぐりしたヤシ
