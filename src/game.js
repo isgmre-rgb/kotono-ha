@@ -336,6 +336,9 @@ async function talk(id) {
     }
     const ms = mstep(); if (ms && ms.npc === id) { const wait4 = ms.k === 'bring' && !has(ms.need); await mainTalk(ms, c, D); if (wait4 && /^cap/.test(id)) await ferry(id, D); return; }
     if (/^cap\d/.test(id)) { if (await sideTalk(id, c, D)) return; return await ferry(id, D); }
+    if (id === 'gant' && S.main && (curOf(id) || nextOf(id))) { // 依頼の途中でも、鍛冶場はいつでも使える
+      const v = await choose(NPC[id][0], [['鍛冶場を使う <small>forge</small>', 1], ['話す・依頼 <small>talk</small>', 2], ['やめる <small>bye</small>', 0]]); if (v === 1) return await bench({ x: 9.6, z: -1 }); if (v !== 2) return;
+    }
     const old = (id === 'maron' && S.main < 5) || (Q && S.q[Qk]?.st !== 2); if (!old && S.main && await sideTalk(id, c, D)) return;
     if (id === 'maron') return await elder(D);
     if (Q) { const s = S.q[Qk];
@@ -449,7 +452,8 @@ const CRAFTED = Object.fromEntries([...CRAFT.map(r => [r[0], ['bench', r[1]]]), 
 const stn = k => { const s = (W.stations || []).filter(s => s.k === k).sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0]; return s ? { x: s.x, z: s.z, reg: W.name } : k === 'pot' ? { x: 9.6, z: 77.8, reg: 'main' } : { x: -10.4, z: 80.6, reg: 'main' }; };
 const at = id => ({ x: NPC[id][2], z: NPC[id][3], reg: NPC[id][5] }), atP = k => { if (k === 'lake@i') { const p = regions.island.PLACES.lake; return { x: p.x, z: p.z, reg: 'island' }; } const p = PNAME(k); return { x: p.x, z: p.z, reg: PREG(k) }; };
 const mstep = () => S.mq && MAIN2[S.mq.i], qst = q => S.sq[q.id], stp = q => q.steps[qst(q)?.i], active = () => SIDE.filter(q => qst(q) && !qst(q).d), doneN = () => SIDE.filter(q => qst(q)?.d).length;
-const nextOf = id => { const q = SIDE.find(q => q.npc === id && !qst(q)?.d); return q && !qst(q) ? q : null; }, curOf = id => SIDE.find(q => q.npc === id && qst(q) && !qst(q).d);
+const LATE = { '師匠への贈り物': 5 }; // 材料が大陸にしかない依頼は、第1章が終わるまで出さない（題: 必要な S.main）
+const nextOf = id => { const q = SIDE.find(q => q.npc === id && !qst(q)?.d); return q && !qst(q) && S.main >= (LATE[q.title] || 0) ? q : null; }, curOf = id => SIDE.find(q => q.npc === id && qst(q) && !qst(q).d);
 function open(id) { if (!S.main || !NPC[id]) return false; if (id === 'maron') return S.main >= 5; const Qk = Object.keys(QUESTS).find(k => QUESTS[k].npc === id); return !Qk || S.q[Qk]?.st === 2; }
 const innOf = id => Object.keys(INNS).find(k => INNS[k].npc === id), trade = id => innOf(id) ? 'i' : SHOPS[id] ? 's' : '';
 const markOf = id => { const m = questMark(id); return m && m !== 'w' ? m : trade(id) || m; };
