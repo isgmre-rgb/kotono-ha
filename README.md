@@ -34,6 +34,7 @@
   - `hd.js` パソコン版「最高」のときだけ使う、葉・草・細かい質感（`look.js` の `HD` が起動時に決まる）。`ultra.js` 同じく「最高」の光・影・水・ぼかし
   - 5.8 までの半リアルな見た目も残してある。`world_real.js`（ことのは島）、`arch.js`、`real.js`、`main_map.js`。`node build.mjs www real` で、前の見た目のまま作れる
   - `isle2.js` 組みなおしたヒビキ島の建物、島の小物、鹿のルッコ。5.9の形も `isle.js` と `mainland.js` に残してあり、`node build.mjs www pop59` で作れる
+  - `volcano.js` ヒビキ島の火山「こだま山」。形、岩肌、溶岩、煙。6.5までの形も `isle.js` に残してあり、`node build.mjs www volc65` で作れる
   - `real.js` 質感・空・水・地面・草木、`far.js` 海の向こうの山と街、`tex.js` 素材画像（`node tools/bake_tex.mjs` で作り直せる。すべて自作で、外部の画像は使っていない）
 - `src/transfer.js` 記録の書き出し・読み込みと控え
 - `src/pc.js` パソコンのキーボードとマウスの操作、キーの表示
