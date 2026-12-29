@@ -5,7 +5,8 @@ import raw from './hero.bin';
 import { ss, M } from './geo.js';
 import { Char, shieldGeo } from './people.js';
 import { PT, MM, readParts, assemble, folkMat, lighten } from './folk.js';
-const HP = readParts(raw), HIP = 0, SPN = 1, HD = 2, UL = 3, UR = 5, TL = 7, TR = 9, HAIR = 11, CAPE = 12, EYE = 13, SHUT = 14, M1 = 15, M2 = 16, M3 = 17, BL = 18, BR = 19;
+const HP = readParts(raw); for (const k of ['t_wizard', 'hg_guard', 'hg_cap']) PT[k] = HP[k]; // 物語の人も使う
+const HIP = 0, SPN = 1, HD = 2, UL = 3, UR = 5, TL = 7, TR = 9, HAIR = 11, CAPE = 12, EYE = 13, SHUT = 14, M1 = 15, M2 = 16, M3 = 17, BL = 18, BR = 19;
 const DIM = { hip: 430, waist: 548, sh: 722, neck: 790, elbow: 112, knee: 195, hd: .94 };
 const HAIRS = { messy: 'spiky', bob: 'bob', short: 'side', pony: 'pony', long: 'long', twin: 'tails' };
 const HATS = { straw: ['straw', '#e9c46a', '#dd4b3e'], ribbon: ['bow', '#dd4b3e', '#dd4b3e'], beret: ['beret', '#b8473d', '#b8473d'], helm: ['helmet', '#e8b13a', '#6b4326'], wizard: ['wizard', '#5b5fc0', '#f0c65c'], crown: ['crown', '#f3c74f', '#f3c74f'] };

@@ -10,13 +10,14 @@ export function readParts(raw) {
 }
 export const PT = readParts(raw);
 export const MM = 1.6 / 1018.7;
+import { weaponB } from './people.js'; import { M } from './geo.js';
 const [ROOT, BODY, HEAD, EYES, MOUTH, AL, FL, AR, FR, LL, SL, LR, SR] = Array.from({ length: 13 }, (_, i) => i);
 // 服ごとの、首・肩・腰の位置と、合わせる腕と脚 (mm)
-const BODIES = {
+export const BODIES = {
   tunic: { arm: 'a_long', legs: ['l_boot', 'l_trouser'] }, overall: { sh: [116, 575], neck: 648, arm: 'a_roll', legs: ['l_farm', 'l_boot'], hip: [62, 335] }, dress: { sh: [96, 560], arm: 'a_puff', legs: ['l_shoe'], hip: [58, 270], long: 1 }, child: { neck: 450, sh: [68, 392], hip: [46, 205], arm: 'a_child', legs: ['l_child'], kid: 1, long: 1 },
   sweater: { sh: [96, 572], arm: 'a_long', legs: ['l_trouser', 'l_boot'] }, vest: { arm: 'a_long', legs: ['l_trouser', 'l_boot'] }, robe: { arm: 'a_wide', legs: ['l_trouser'], long: 2 }, coat: { sh: [98, 572], arm: 'a_long', legs: ['l_trouser', 'l_boot'], long: 1 }, skirt: { arm: 'a_puff', legs: ['l_sock', 'l_shoe'], long: 1, bodyB: 1 }, yukata: { arm: 'a_wide', legs: ['l_geta'], long: 2 }, tee: { arm: 'a_tee', legs: ['l_short', 'l_trouser'] }, jacket: { sh: [98, 572], arm: 'a_long', legs: ['l_trouser', 'l_boot'] },
 };
-const TALL = new Set(['spiky', 'afro', 'buns', 'topknot', 'curly', 'quiff']), FULL = new Set(['chef', 'straw', 'beret', 'knit', 'cap', 'captain', 'bandana', 'sun', 'bowler', 'helmet']);
+const TALL = new Set(['spiky', 'afro', 'buns', 'topknot', 'curly', 'quiff']), FULL = new Set(['chef', 'straw', 'beret', 'knit', 'cap', 'captain', 'bandana', 'sun', 'bowler', 'helmet', 'wizard', 'mush', 'turban']);
 const SKIN = [['#f9d9be', '#f3a08f'], ['#f6cfae', '#f0a08c'], ['#eebf98', '#e2917a'], ['#dba67a', '#cf7f66'], ['#b97f57', '#a9604a'], ['#94603f', '#8a4a3a'], ['#6f4630', '#7a3d33']];
 const HAIRC = ['#8a4f2a', '#5b3423', '#33262a', '#2a2c3a', '#c98a3c', '#e6b657', '#b5482a', '#a8683c', '#74503a', '#d99a6a'], GREY = ['#d9d5d2', '#b9b4b3', '#efece6', '#a39c9a'];
 const EYEC = ['#2d3b36', '#4a2e25', '#2f4a6b', '#33291f', '#3d5a34', '#4b3a63'];
@@ -62,16 +63,17 @@ vec3 h=normalize(l+V),tg=normalize(up-normal*dot(up,normal));float th=dot(tg,h),
 #include <opaque_fragment>`); }; folkMat.customProgramCacheKey = () => 'folkh'; }
 function rig(L) { const B = BODIES[L.body], sh = B.sh || [94, 572], hip = B.hip || [56, 335], neck = B.neck || 640, w = L.w, k = B.kid ? .76 : 1; return { sh: [sh[0] * w, sh[1]], hip: [hip[0] * w, hip[1]], neck, el: [45 * k, -105 * k], knee: hip[1] > 300 ? -175 : hip[1] > 220 ? -130 : -90, k, hd: L.hd * (B.kid ? 1.02 : 1) }; }
 function buildGeo(L) {
-  const G = rig(L), S = L.h * MM, hd = G.hd, jobs = [], add = (n, f, flip, w) => { if (!PT[n]) throw new Error('no part ' + n); jobs.push([PT[n], f, flip, w]); };
+  const G = rig(L), S = L.h * MM, hd = G.hd, jobs = [], add = (n, f, flip, w, own) => { if (!PT[n]) throw new Error('no part ' + n); jobs.push([PT[n], f, flip, w, own]); };
   const inBody = (x, y, z) => [x * L.w, y, z * L.w], inHead = (x, y, z) => [x * hd, G.neck + y * hd, z * hd], eyeAt = (x, y, z) => { const cx = x > 0 ? 63 : -63; return inHead(cx + (x - cx) * L.ew, 136 + L.eyU + (y - 136) * L.eh, z + (L.eh > 1 ? 1 : 0)); };
   const underHat = (x, y, z) => { const k = ss(196, 246, y); if (k) { const r = Math.hypot(x / 171, (y - 166) / 156, (z + 14) / 157); if (r > 1) { x += (x / r - x) * k; y += ((y - 166) / r + 166 - y) * k; z += ((z + 14) / r - 14 - z) * k; } } return inHead(x, y, z); }; // 帽子から髪がはみ出さないように
   add('b_' + L.body, inBody, 0, () => [[BODY, 1]]); for (const a of L.acc) add('x_' + a, BODIES[L.body].kid ? (x, y, z) => inBody(x * .74, y * .703, z * .8) : a === 'satchel' && L.body !== 'tunic' ? (x, y, z) => inBody(x * 1.07, y, z * 1.09) : inBody, 0, () => [[BODY, 1]]);
+  for (const v of L.over || []) add(v === 'plate' ? 'hg_guard' : 'x_' + v, v === 'plate' ? (x, y, z) => inBody(x * 1.05, y - 150, z * 1.12) : v === 'bib' ? (x, y, z) => inBody(x, y, z * 1.05) : inBody, 0, () => [[BODY, 1]], L.oc[v]); // 物語の人の重ね着
   const H1 = () => [[HEAD, 1]]; add('skull', inHead, 0, H1); add('cheeks', inHead, 0, H1); add(L.brow, inHead, 0, H1); if (L.freckle) add('freckle', inHead, 0, H1);
   add(L.eyes, L.eyes === 'eyes' ? eyeAt : inHead, 0, () => [[EYES, 1]]); if (L.lash && L.eyes === 'eyes') add('lash', eyeAt, 0, () => [[EYES, 1]]); if (L.beard !== 'beard' && L.beard !== 'longbeard') add(L.mouth, inHead, 0, () => [[MOUTH, 1]]);
   if (L.beard) add(L.beard, inHead, 0, H1); if (L.glasses) add('glasses', inHead, 0, H1); add('h_' + L.hair, FULL.has(L.hat) ? underHat : inHead, 0, H1); if (L.hair === 'braids') add('braidtie', inHead, 0, H1); if (L.hair === 'tails') add('tailtie', inHead, 0, H1); if (L.hat) add('t_' + L.hat, inHead, 0, H1);
   const ey = G.sh[1] + G.el[1], ky = G.hip[1] + G.knee, bend = (A, y0, e) => y => { const t = ss(y0 + e, y0 - e, y); return [[A, 1 - t], [A + 1, t]]; };
   const armS = 1;
-  for (const [s, A] of [[1, AL], [-1, AR]]) add(L.arm, (x, y, z) => [s * (G.sh[0] + x * armS), G.sh[1] + y * armS, z * armS], s < 0, bend(A, ey, 28 * G.k)); for (const [s, A] of [[1, LL], [-1, LR]]) add(L.leg, (x, y, z) => [s * (G.hip[0] + x), G.hip[1] + y * legK(L, G), z], s < 0, bend(A, ky, 30 * G.k));
+  for (const [s, A] of [[1, AL], [-1, AR]]) { add(L.arm, (x, y, z) => [s * (G.sh[0] + x * armS), G.sh[1] + y * armS, z * armS], s < 0, bend(A, ey, 28 * G.k)); if (L.over?.includes('plate')) add('hg_cap', (x, y, z) => [s * (G.sh[0] + x), G.sh[1] + y, z], s < 0, () => [[A, 1]], L.oc.plate); } for (const [s, A] of [[1, LL], [-1, LR]]) add(L.leg, (x, y, z) => [s * (G.hip[0] + x), G.hip[1] + y * legK(L, G), z], s < 0, bend(A, ky, 30 * G.k));
   return assemble(jobs, L.c, S);
 }
 // 部品をひとつの形にまとめる。jobs = [部品, 位置の関数, 左右反転, 骨の重み (y, x, z), 色の差しかえ]
@@ -88,21 +90,23 @@ export class Folk {
     const w = [[0, 0, 0, -1], [0, G.hip[1], 0, 0], [0, G.neck, 0, 1], [0, G.neck + (136 + L.eyU) * G.hd, 135 * G.hd, 2], [0, G.neck + 84 * G.hd, 150 * G.hd, 2]]; for (const s of [1, -1]) { const k = w.length; w.push([s * G.sh[0], G.sh[1], 0, 1], [s * (G.sh[0] + G.el[0]), G.sh[1] + G.el[1], 0, k]); } for (const s of [1, -1]) { const k = w.length; w.push([s * G.hip[0], G.hip[1], 0, 0], [s * G.hip[0], G.hip[1] + G.knee, 0, k]); }
     const B = this.b = w.map(() => new T.Bone()); w.forEach((q, i) => { const p = q[3] < 0 ? [0, 0, 0] : w[q[3]]; B[i].position.set((q[0] - p[0]) * S, (q[1] - p[1]) * S, (q[2] - p[2]) * S); if (q[3] >= 0) B[q[3]].add(B[i]); }); this.root.add(B[0]); this.root.updateMatrixWorld(true); this.y0 = B[BODY].position.y; this.S = S;
     const m = this.bind = new T.SkinnedMesh(buildGeo(L), folkMat); this.skel = new T.Skeleton(B); m.bind(this.skel, new T.Matrix4()); m.boundingSphere = new T.Sphere(new T.Vector3(0, .85, 0), 1.5); m.boundingBox = new T.Box3(new T.Vector3(-1, 0, -1), new T.Vector3(1, 2, 1)); m.castShadow = true; this.root.add(m); this.ol = { visible: false }; this.face = { lod: near => this.lod(near) }; this.lod(true);
+    { const P = m.geometry.attributes.position; let y = 0; for (let i = 0; i < P.count; i += 4) y = Math.max(y, P.getY(i)); this.top = y; } this.hand = new T.Group(); this.hand.position.set(-26 * S, -104 * S, 14 * S); this.hand.rotation.x = 1.45; B[FR].add(this.hand); if (r.tool) this.tool(r.tool);
   }
   lod(near) { const k = near ? 0 : 1; if (this.lk === k) return; this.lk = k; const [a, n] = this.bind.geometry.userData.lod[k]; this.bind.geometry.setDrawRange(a, n); }
   play(a) { if (a === 'wave' || a === 'joy') { this.act = a; this.actT = 0; } }
   emote(e, t = 1.5) { this.em = e; this.emT = t; }
-  tool() { }
+  tool(k) { this.held?.geometry.dispose(); this.held?.removeFromParent(); this.held = null; if (!(this.cur = k)) return; const m = this.held = new T.Mesh(weaponB(k).geo(), M.char); m.castShadow = true; m.scale.setScalar({ pan: .72, rod: .84, staff: .8 }[k] || .76); this.hand.add(m); }
   update(dt) {
     this.t += dt; const L = this.look, B = this.b, t = this.t, w = Math.min(1, this.speed / 1.2), D = BODIES[L.body], sk = D.long === 2 ? .42 : D.long ? .72 : 1, k = Math.min(1, dt * 12), go = (b, ax, v) => { const r = B[b].rotation; r[ax] += (v - r[ax]) * k; };
     this.ph += dt * (L.kid ? 9 : L.old ? 5.4 : 7) * w; const s = Math.sin(this.ph), c = Math.cos(this.ph), br = Math.sin(t * 1.8);
     let bx = L.stoop + w * .05, by = w * (.016 * Math.abs(c) - .008) * (L.kid ? 1.8 : 1), byw = s * .1 * w, bz = c * .04 * w + Math.sin(t * .8) * .018 * (1 - w), hx = -L.stoop * .7 + br * .02, hy = Math.sin(t * .37) * .16 * (1 - w) - byw * .8, hz = 0, aL = s * .55 * w + br * .02, aR = -aL, zL = .07, zR = -.07, eL = -.12 - w * .16, eR = eL, fz = 0, mo = 1, ey = 1;
     if (this.talking) { const q = .5 - .5 * Math.cos(t * 2.4); aR = -(.25 + .45 * q); eR = -(.2 + .9 * q); zR = -.14; aL = -.12 * q; hx += Math.sin(t * 6) * .04; hz = Math.sin(t * 2.1) * .05; mo = 1 + .8 * Math.abs(Math.sin(t * 9)) + .4 * Math.sin(t * 5.3); }
     if (this.act) { const a = this.actT += dt; if (this.act === 'wave') { const q = ss(0, .3, a) * (1 - ss(1.5, 1.9, a)); aR = -.24 * q; zR = -.07 - (L.kid ? 1.5 : 1.7) * q; eR = 0; fz = (-.33 + .38 * Math.sin(a * 11)) * q; hz = -.11 * q; mo = 1 + .8 * q; if (a > 1.9) this.act = null; } else { const j = Math.abs(Math.sin(a * 6.4)); by = j * .13; zL = 2; zR = -2; aL = aR = -.2; mo = 2; if (a > 1.4) this.act = null; } }
+    let fzL = 0; if (this.cur) { if (this.talking || this.act === 'wave') { aL = aR; eL = eR; zL = -zR; fzL = -fz; } else if (!this.act) { aL = Math.max(-.3, aL); } fz = 0; aR = -.32; eR = -.75; zR = -.1; } // 右手に道具があるときは、左手で身ぶりをする
     if (this.emT > 0) { this.emT -= dt; const e = this.em; if (e === 'happy') mo = Math.max(mo, 1.6); if (e === 'wow') { ey = 1.12; mo = Math.max(mo, 1.9); } if (e === 'sad') { ey = .78; hx += .12; } if (e === 'angry') ey = .72; }
     if ((this.blink -= dt) < 0) { ey = L.eyes === 'eyes' ? .08 : 1; if (this.blink < -.11) this.blink = 1.6 + Math.random() * 3.6; }
-    go(BODY, 'x', bx); go(BODY, 'y', byw); go(BODY, 'z', bz); B[BODY].position.y = this.y0 + by; go(HEAD, 'x', hx); go(HEAD, 'y', hy); go(HEAD, 'z', hz); go(AL, 'x', aL); go(AR, 'x', aR); go(AL, 'z', zL); go(AR, 'z', zR); go(FL, 'x', eL); go(FR, 'x', eR); go(FR, 'z', fz);
+    go(BODY, 'x', bx); go(BODY, 'y', byw); go(BODY, 'z', bz); B[BODY].position.y = this.y0 + by; go(HEAD, 'x', hx); go(HEAD, 'y', hy); go(HEAD, 'z', hz); go(AL, 'x', aL); go(AR, 'x', aR); go(AL, 'z', zL); go(AR, 'z', zR); go(FL, 'x', eL); go(FR, 'x', eR); go(FR, 'z', fz); go(FL, 'z', fzL);
     go(LL, 'x', -s * .47 * w * sk); go(LR, 'x', s * .47 * w * sk); go(SL, 'x', .66 * w * sk * Math.max(0, c)); go(SR, 'x', .66 * w * sk * Math.max(0, -c)); B[EYES].scale.y = ey; const ms = B[MOUTH].scale; ms.y += (mo - ms.y) * Math.min(1, dt * 22); ms.x = 1 - (ms.y - 1) * .12;
   }
-  dispose() { this.bind.geometry.dispose(); this.skel.dispose(); }
+  dispose() { this.tool(null); this.bind.geometry.dispose(); this.skel.dispose(); }
 }
