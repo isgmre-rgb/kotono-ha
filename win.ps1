@@ -1,6 +1,6 @@
 ﻿# Windows 用アプリ (.exe 1つ) のビルド。Windows に入っている C# コンパイラーと Node.js だけで作れます。
 # 使い方: npm install のあと  powershell -ExecutionPolicy Bypass -File win.ps1
-param([string]$Version = '6.4')
+param([string]$Version = '6.5')
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; Set-Location $PSScriptRoot; [Environment]::CurrentDirectory = $PSScriptRoot
 function Test-Step($name) { if ($LASTEXITCODE -ne 0) { throw "$name failed ($LASTEXITCODE)" } }
 # Microsoft の WebView2 の部品。中身が変わっていないことを確かめてから使う
