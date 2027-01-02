@@ -91,3 +91,5 @@ body:not(.busy) #toasts{left:50%;transform:translateX(-50%);top:16px;justify-ite
 .tf{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0 6px}.tf i{font-style:normal;color:var(--sub)}.tfb{display:grid;gap:1px;min-width:150px;padding:8px 14px;border-radius:7px;background:#fff;border:2px solid var(--line);font-size:14px;font-weight:500;text-align:left}.tfb b{color:var(--teal2);font-size:13px}.tfb small{color:var(--sub);font-size:12px}.tfn{display:block;font-size:13px;font-weight:500;color:var(--sub);max-width:440px;margin:0 auto}.tfw{display:block;color:var(--coral);font-size:14px}#tbtn .sub{font-size:14px;min-height:36px;opacity:.9}
 #pick{z-index:9}#toasts{z-index:10}
 .subs{display:flex;gap:10px}#tbtn .subs .sub{min-width:0;flex:1;padding:0 14px;white-space:nowrap}
+
+.tabs+.sets{margin-top:7px}.sets button{min-width:58px;padding:3px 8px;line-height:1.15;font-size:17px}.sets small{display:block;font-size:11px;opacity:.75}

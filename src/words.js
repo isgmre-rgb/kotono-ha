@@ -365,12 +365,21 @@ tentative|a|仮の|They made a *tentative* agreement.|彼らは仮の合意を�
 vivid|a|鮮やかな|I still have a *vivid* dream of the sea.|私は今も海の鮮やかな夢を見る。
 ostensibly|r|表向きは|He *ostensibly* came to buy bread.|彼は表向きはパンを買いに来た。
 `;
+// 級ごとに、足した順の束を並べる。束の中は品詞がまざるように並べ、100語ずつの組（①②…）に切る。
+// 単語を足すときは、100の倍数の新しい束にして、その級の最後に足す。前の束は変えない（組がずれて、選んだ組や進みぐあいが変わるため）
+import { N1, N2, N3 } from './words2.js';
+export const LV = { 1: '準2級', 2: '2級', 3: '準1級' }, PER = 100;
+const BATCH = { 1: [L1, N1], 2: [L2, N2], 3: [L3, N3] };
 let id = 0;
 const parse = (s, lv) => s.trim().split('\n').map(l => {
   const [w, pos, ja, ex, exja] = l.split('|');
   const m = ex.match(/\*(.+?)\*/);
   return { id: id++, w, pos, ja, lv, form: m[1], ex: ex.replace(/\*/g, ''), cloze: ex.replace(/\*.+?\*/, '_____'), exja };
 });
-export const WORDS = [...parse(L1, 1), ...parse(L2, 2), ...parse(L3, 3)];
+const blend = L => { const n = {}, c = {}; for (const w of L) n[w.pos] = (n[w.pos] || 0) + 1; return L.map(w => [((c[w.pos] = (c[w.pos] || 0) + 1) - .5) / n[w.pos], w]).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).map(x => x[1]); };
+export const WORDS = [1, 2, 3].flatMap(lv => BATCH[lv].flatMap(s => blend(parse(s, lv))));
+// 組。k は記録に残る名前（例: 3-1 = 準1級①）
+export const SETS = [1, 2, 3].flatMap(lv => { const L = WORDS.filter(w => w.lv === lv); return Array.from({ length: Math.ceil(L.length / PER) }, (_, i) => { const k = `${lv}-${i + 1}`, no = String.fromCharCode(0x2460 + i), words = L.slice(i * PER, (i + 1) * PER); for (const w of words) w.set = k; return { k, lv, no, name: LV[lv] + no, words }; }); });
+export const SETK = Object.fromEntries(SETS.map(s => [s.k, s]));
 export const BYW = Object.fromEntries(WORDS.map(w => [w.w, w]));
 export const POS = { v: '動', n: '名', a: '形', r: '副' };
