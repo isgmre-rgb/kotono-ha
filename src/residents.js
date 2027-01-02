@@ -321,7 +321,7 @@ Cala|カーラ|f|sandal maker|サンダル職人|Left foot first. Always begin w
 Finnick|フィニック|b|crab racer|カニレースの子|My crab is called Lightning. He is asleep.|ぼくのカニは「いなずま号」。今は寝てる。|b:tee t:cap
 Vito|ヴィト|m|guitar player|ギターひき|I play until the sun goes down. Sometimes it stays to listen.|日が沈むまで弾くんだ。たまに、太陽が残って聞いてくれるよ。|b:vest t:straw`,
 };
-// ツムギ島の人たち（第13〜16章）。place は data6.js の PLACES4
+// ツムギ島の人たち（第11〜14章）。place は data6.js の PLACES4
 const TSUMU = {
   quay: `
 Itsuko|イツコ|f|inn owner|宿のおかみ|Your room is ready. It was ready yesterday, too. I like to be early.|お部屋の用意はできてますよ。きのうからね。早めが好きなの。|b:yukata h:buns x:apron
