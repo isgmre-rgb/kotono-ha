@@ -4,12 +4,18 @@
 
 ## Windows で遊ぶ
 
-[KotonohaIsland-6.4-windows.exe](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.4-windows.exe) をダウンロードして、ダブルクリックするだけです。インストールはいりません。
+[KotonohaIsland-6.6-windows.exe](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.6-windows.exe) をダウンロードして、ダブルクリックするだけです。インストールはいりません。
 
 - 有料の署名を付けていないので、初めて開くときに「WindowsによってPCが保護されました」と出ることがあります。「詳細情報」→「実行」で開けます
 - 記録は `%APPDATA%\KotonohaIsland\save.json` に入ります。スマホの記録とは別ですが、下の方法で引き継げます
 - 操作の一覧は、ゲームの「設定」の下のほうにあります。F11 で全画面になります
 - Windows 11 で動作を確認しています。WebView2 ランタイムが入っていない場合は、開いたときに案内が出ます
+
+## Android で遊ぶ
+
+[KotonohaIsland-6.6.apk](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.6.apk) をダウンロードして開き、今のアプリに上書きで入れてください。記録はそのまま残ります。今のアプリを先に消すと、記録も消えます。
+
+上書きできないときだけ、別のアプリ「ことのは島 新」（[KotonohaIsland-6.6-new.apk](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.6-new.apk)）を使ってください。前のアプリ（6.2 以降）の「設定」→「記録の引き継ぎ」→「書き出す」で記録をファイルにし、「ことのは島 新」のタイトル画面の「記録を読み込む」で開きます。続きから遊べることを確かめてから、前のアプリを消してください。
 
 ## スマホとパソコンで記録を引き継ぐ
 
@@ -24,7 +30,7 @@
 ## 構成
 
 - `src/` ゲーム本体
-  - `people.js` / `face.js` 人物、`chars.js` もや・帽子・道具、`world.js` 島、`mainland.js` 大陸、`isle.js` ヒビキ島（人・物語・依頼の表は `data4.js`）、`case.js` 探偵手帳と推理のしくみ（事件の証言・証拠・問いの表は `data5.js`）、`arch.js` 建物、`geo.js` 形状の共通部品、`dex.js` 図鑑
+  - `people.js` / `face.js` 人物、`chars.js` もや・帽子・道具、`world.js` 島、`mainland.js` 大陸、`isle.js` ヒビキ島（人・物語・依頼の表は `data4.js`）、`arch.js` 建物、`geo.js` 形状の共通部品、`dex.js` 図鑑
   - `residents.js` 住人200人の名前・仕事・せりふ・見た目の指定、`folk.js` 住人の組み立てと動き、`people.bin` 住人の部品80種（`tools/people/` で作り直せる）
   - `hero.js` 主人公の組み立てと表情、`hero.bin` 主人公の部品22種（`tools/people/gen-hero.mjs`）。動きは `people.js` の `Char` を使う
   - `story.js` 物語の人（マロン長老、船長ガルドなど43人）を絵本風の体で作る表。色・背・道具は `cast.js`・`data2.js`・`data3.js` の設定を使う。`npc.bin` は専用の衣装の部品4種（`tools/people/gen-npc.mjs`）
@@ -49,18 +55,25 @@ npm install
 node build.mjs www      # ブラウザ用。www/index.html を開く
 ```
 
-APK は Windows なら `apk.ps1`、Linux なら `apk.sh` で作ります。署名鍵 `android/kotonoha.jks` はリポジトリに含めていません。インストール済みのアプリを上書き更新するには、同じ鍵を `android/`（または `apk.ps1` の `-KeyDir` で指定したフォルダー）に置き、そのパスワードを1行で書いた `android/keystore.pass` を作ってください（どちらもリポジトリには入りません）。
+APK は Windows なら `apk.ps1`、Linux なら `apk.sh` で作ります。「ことのは島 新」は、`KEYDIR=鍵のフォルダー APK_ID=io.kotonoha.island2 APK_LABEL='ことのは島 新' OUT=release/… bash apk.sh` で作ります。署名鍵 `android/kotonoha.jks` はリポジトリに含めていません。インストール済みのアプリを上書き更新するには、同じ鍵を `android/`（または `apk.ps1` の `-KeyDir` で指定したフォルダー）に置き、そのパスワードを1行で書いた `android/keystore.pass` を作ってください（どちらもリポジトリには入りません）。
 
 Windows 用の exe は、Windows で `win.ps1` を実行すると作れます（Node.js のほかは、Windows に入っている C# コンパイラーを使います。WebView2 の部品は自動でダウンロードします）。
 
 ## 変更履歴
 
-### 次の版（ブランチ word-sets）
+### 6.7
 
 - 英単語を360語から2,700語に増やした（準2級200、2級1,000、準1級1,500）。全部に例文と訳がある
 - 級を100語ずつの組（準1級①、準1級②……）に分けた。設定で組を選ぶと、新しい単語はその組からだけ出る。組をぜんぶ覚えると、自動で次の組に進む
 - 「基礎・標準・難関」の名前を「準2級・2級・準1級」に変えた。単語帳も組ごとに見られる
 - 前の版の単語の記録はそのまま使える。前に選んでいた級の、まだ覚えていない最初の組から始まる。記録の形式（FMT）は変えていない
+
+### 6.6
+
+- 謎解きの章（第11章「消えた雪の鈴」、第12章「十時半の音」）をなくした。第10章のあとは、そのままツムギ島の物語へ続く（ヒビキ島のガルド船長から始まる）
+- ツムギ島の物語は、第13〜16章から第11〜14章に番号を変更（話の中身は同じ）。物語は全部で14章
+- メニューの「手帳」と、事件の登場人物4人（ギャレット、オデット、モード、ジョリー）、事件の曲、雪の上の足あとと名札もなくした。グレタとユーリ、山荘の宿屋と依頼はそのまま
+- 前の版の記録の続きからそのまま遊べる。謎解きの章の途中の記録は、ツムギ島の物語の始めから続く。もらったコインは減らない
 
 ### 6.4
 
