@@ -367,9 +367,9 @@ ostensibly|r|表向きは|He *ostensibly* came to buy bread.|彼は表向きは�
 `;
 // 級ごとに、足した順の束を並べる。束の中は品詞がまざるように並べ、100語ずつの組（①②…）に切る。
 // 単語を足すときは、100の倍数の新しい束にして、その級の最後に足す。前の束は変えない（組がずれて、選んだ組や進みぐあいが変わるため）
-import { N1, N2, N3 } from './words2.js';
+import { N1, N2, N3 } from './words2.js'; import { N2B, N3B } from './words3.js';
 export const LV = { 1: '準2級', 2: '2級', 3: '準1級' }, PER = 100;
-const BATCH = { 1: [L1, N1], 2: [L2, N2], 3: [L3, N3] };
+const BATCH = { 1: [L1, N1], 2: [L2, N2, N2B], 3: [L3, N3, N3B] };
 let id = 0;
 const parse = (s, lv) => s.trim().split('\n').map(l => {
   const [w, pos, ja, ex, exja] = l.split('|');

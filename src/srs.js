@@ -1,4 +1,4 @@
-import { WORDS, BYW, SETS, SETK } from './words.js';
+import { WORDS, BYW, SETS, SETK } from './words.js'; import { NEAR } from './syn.js';
 // box: 0 = missed / never right, 1..5 = growing interval
 const GAP = [60e3, 6 * 60e3, 20 * 3600e3, 3 * 86400e3, 8 * 86400e3, 21 * 86400e3];
 const rnd = n => Math.floor(Math.random() * n);
@@ -271,7 +271,9 @@ view landscape
 respond react
 possess belong
 enable allow`.split('\n').map(l => l.split(' '));
-const SYNS = [...SYN, ...SYN2], syn = (a, b) => SYNS.some(g => g.includes(a.w) && g.includes(b.w));
+const SYNS = {}; for (const g of [...SYN, ...SYN2]) for (const a of g) for (const b of g) (SYNS[a] ||= new Set()).add(b);
+for (const l of NEAR.split('\n')) { const [a, ...g] = l.split(' '); for (const b of g) { (SYNS[a] ||= new Set()).add(b); (SYNS[b] ||= new Set()).add(a); } }
+const syn = (a, b) => !!SYNS[a.w]?.has(b.w);
 export function distract(w, n = 3) {
   const pool = shuffle(WORDS.filter(o => o !== w && o.pos === w.pos && !clash(o.ja, w.ja) && !syn(o, w)));
   pool.sort((a, b) => Math.abs(a.lv - w.lv) - Math.abs(b.lv - w.lv));
