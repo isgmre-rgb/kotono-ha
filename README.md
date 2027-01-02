@@ -11,6 +11,14 @@
 - 操作の一覧は、ゲームの「設定」の下のほうにあります。F11 で全画面になります
 - Windows 11 で動作を確認しています。WebView2 ランタイムが入っていない場合は、開いたときに案内が出ます
 
+## Android で遊ぶ
+
+[KotonohaIsland-6.6-new.apk](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.6-new.apk) は、6.4 までのアプリとは別のアプリ「ことのは島 新」として入ります（署名鍵とアプリID が新しいため、上書きにはなりません）。6.4 までの記録は、次の順で移してください。前のアプリを先に消すと、記録も消えます。
+
+1. 前のアプリ（6.2 以降）で「設定」→「記録の引き継ぎ」→「書き出す」
+2. 「ことのは島 新」のタイトル画面で「記録を読み込む」を選び、そのファイルを開く
+3. 続きから遊べることを確かめてから、前のアプリを消す
+
 ## スマホとパソコンで記録を引き継ぐ
 
 どちらも同じ版（6.3 以降）にしてください。
@@ -48,7 +56,7 @@ npm install
 node build.mjs www      # ブラウザ用。www/index.html を開く
 ```
 
-APK は Windows なら `apk.ps1`、Linux なら `apk.sh` で作ります。署名鍵 `android/kotonoha.jks` はリポジトリに含めていません。インストール済みのアプリを上書き更新するには、同じ鍵を `android/`（または `apk.ps1` の `-KeyDir` で指定したフォルダー）に置き、そのパスワードを1行で書いた `android/keystore.pass` を作ってください（どちらもリポジトリには入りません）。
+APK は Windows なら `apk.ps1`、Linux なら `apk.sh` で作ります。「ことのは島 新」は、`KEYDIR=鍵のフォルダー APK_ID=io.kotonoha.island2 APK_LABEL='ことのは島 新' OUT=release/… bash apk.sh` で作ります。署名鍵 `android/kotonoha.jks` はリポジトリに含めていません。インストール済みのアプリを上書き更新するには、同じ鍵を `android/`（または `apk.ps1` の `-KeyDir` で指定したフォルダー）に置き、そのパスワードを1行で書いた `android/keystore.pass` を作ってください（どちらもリポジトリには入りません）。
 
 Windows 用の exe は、Windows で `win.ps1` を実行すると作れます（Node.js のほかは、Windows に入っている C# コンパイラーを使います。WebView2 の部品は自動でダウンロードします）。
 
