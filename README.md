@@ -4,7 +4,7 @@
 
 ## Windows で遊ぶ
 
-[KotonohaIsland-6.4-windows.exe](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.4-windows.exe) をダウンロードして、ダブルクリックするだけです。インストールはいりません。
+[KotonohaIsland-6.6-windows.exe](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.6-windows.exe) をダウンロードして、ダブルクリックするだけです。インストールはいりません。
 
 - 有料の署名を付けていないので、初めて開くときに「WindowsによってPCが保護されました」と出ることがあります。「詳細情報」→「実行」で開けます
 - 記録は `%APPDATA%\KotonohaIsland\save.json` に入ります。スマホの記録とは別ですが、下の方法で引き継げます
@@ -13,11 +13,9 @@
 
 ## Android で遊ぶ
 
-[KotonohaIsland-6.6-new.apk](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.6-new.apk) は、6.4 までのアプリとは別のアプリ「ことのは島 新」として入ります（署名鍵とアプリID が新しいため、上書きにはなりません）。6.4 までの記録は、次の順で移してください。前のアプリを先に消すと、記録も消えます。
+[KotonohaIsland-6.6.apk](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.6.apk) をダウンロードして開き、今のアプリに上書きで入れてください。記録はそのまま残ります。今のアプリを先に消すと、記録も消えます。
 
-1. 前のアプリ（6.2 以降）で「設定」→「記録の引き継ぎ」→「書き出す」
-2. 「ことのは島 新」のタイトル画面で「記録を読み込む」を選び、そのファイルを開く
-3. 続きから遊べることを確かめてから、前のアプリを消す
+上書きできないときだけ、別のアプリ「ことのは島 新」（[KotonohaIsland-6.6-new.apk](https://github.com/isgmre-rgb/kotono-ha/raw/main/release/KotonohaIsland-6.6-new.apk)）を使ってください。前のアプリ（6.2 以降）の「設定」→「記録の引き継ぎ」→「書き出す」で記録をファイルにし、「ことのは島 新」のタイトル画面の「記録を読み込む」で開きます。続きから遊べることを確かめてから、前のアプリを消してください。
 
 ## スマホとパソコンで記録を引き継ぐ
 
